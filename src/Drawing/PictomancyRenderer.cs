@@ -58,9 +58,10 @@ namespace ActionEffectRange.Drawing
             {
                 using var drawList = PctService.Draw(hints: new PctDrawHints
                 {
-                    // Default: best available mask (none if not possible, e.g. with
-                    //  3D resolution scaling)
-                    UIMask = Config.PictomancyHideUnderUi ? UIMask.Default : UIMask.None,
+                    // Forced (as Avarice does): Pictomancy's Default disables the mask
+                    //  when 3D resolution scaling is on, as it may not line up then
+                    UIMask = Config.PictomancyHideUnderUi
+                        ? UIMask.BackbufferAlpha : UIMask.None,
                     MaxAlpha = (byte)Math.Clamp(Config.PictomancyMaxAlpha, 0, 255),
                 });
                 // null: nothing should be drawn now (cutscene, screen fade...)

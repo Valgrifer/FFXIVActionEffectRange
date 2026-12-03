@@ -51,7 +51,8 @@ namespace ActionEffectRange.UI
                     .AddTab("Style", Padded(BuildStyleTab))
                     .AddTab("Action styles", Padded(BuildActionStyleTab))
                     .AddTab("Blacklist", Padded(BuildBlacklistTab))
-                    .AddTab("Cone AoEs", Padded(BuildConeTab))));
+                    .AddTab("Cone AoEs", Padded(BuildConeTab))
+                    .AddTab("Advanced", Padded(BuildAdvancedTab))));
             ((NodeBase)root).AttachNode(this);
         }
 
@@ -173,8 +174,9 @@ namespace ActionEffectRange.UI
                     Config.LargeThreshold, 5, 55,
                     v => Set(() => Config.LargeThreshold = v),
                     n => Tooltip(n, "E.g. with 15, Medica and Medica II are affected, but not Cure III.")),
-                RowRatios)
-            .Spacer(CategorySpacing)
+                RowRatios);
+
+        private void BuildAdvancedTab(NodeBuilder b) => b
             .CategoryLabel("Rendering")
             .Checkbox("Use Pictomancy library", Config.UsePictomancy,
                 v => Set(() => Config.UsePictomancy = v),
@@ -184,7 +186,7 @@ namespace ActionEffectRange.UI
             .Checkbox("Hide drawings under the game UI", Config.PictomancyHideUnderUi,
                 v => Set(() => Config.PictomancyHideUnderUi = v),
                 n => Tooltip(n, "Pictomancy only. Drawings do not cover the native UI.\n" +
-                    "Not available with 3D resolution scaling."))
+                    "May not work with 3D resolution scaling below 100%."))
             .Row("Max opacity", r => r.SliderInput(
                     Config.PictomancyMaxAlpha, 0, 255, 1, 0,
                     v => Set(() => Config.PictomancyMaxAlpha = (int)v),
