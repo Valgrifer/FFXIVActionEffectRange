@@ -14,6 +14,8 @@ namespace ActionEffectRange.Drawing
         private static readonly List<IDrawWorker> workers = new();
         // Drawings of the current frame (reused)
         private static readonly List<DrawData> visible = new();
+        // Drawings of the current game tick, for the game omens (reused)
+        private static readonly List<DrawData> vfxVisible = new();
 
 
         static EffectRangeDrawing()
@@ -30,6 +32,20 @@ namespace ActionEffectRange.Drawing
 
         public static void Reset()
             => workers.ForEach(worker => worker.Reset());
+
+        // Game omens are also added on each game tick: Pictomancy removes those not
+        //  added since its previous tick, and some plugins run several ticks per
+        //  drawn frame (e.g. FfxivVR, once per eye), which removed them every frame.
+        // Adding an omen twice in a tick is ignored, so OnTick may add them again.
+        public static void OnFrameworkUpdate(Dalamud.Plugin.Services.IFramework _)
+        {
+            if (!PictomancyRenderer.IsVfxActive || !Config.Enabled || !IsPlayerLoaded)
+                return;
+            if (!HasDataToDraw()) return;
+            vfxVisible.Clear();
+            foreach (var worker in workers) worker.CollectVisible(vfxVisible);
+            PictomancyRenderer.DrawVfx(vfxVisible);
+        }
 
         public static void OnTick()
         {

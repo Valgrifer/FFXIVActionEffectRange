@@ -34,6 +34,8 @@ namespace ActionEffectRange
         [PluginService]
         internal static IClientState ClientState { get; private set; } = null!;
         [PluginService]
+        internal static IFramework Framework { get; private set; } = null!;
+        [PluginService]
         internal static IObjectTable ObjectTable { get; private set; } = null!;
         [PluginService]
         internal static IBuddyList BuddyList { get; private set; } = null!;
@@ -87,6 +89,7 @@ namespace ActionEffectRange
             PluginInterface.UiBuilder.OpenMainUi += OnOpenConfigUi;
 
             PluginInterface.UiBuilder.Draw += EffectRangeDrawing.OnTick;
+            Framework.Update += EffectRangeDrawing.OnFrameworkUpdate;
 
             ClientState.Logout += OnLogOut;
             ClientState.TerritoryChanged += CheckTerritory;
@@ -195,6 +198,7 @@ namespace ActionEffectRange
             registeredCommands.Clear();
             
             PluginInterface.UiBuilder.Draw -= EffectRangeDrawing.OnTick;
+            Framework.Update -= EffectRangeDrawing.OnFrameworkUpdate;
             PictomancyRenderer.Shutdown();
 
             ClientState.Logout -= OnLogOut;
