@@ -1,39 +1,56 @@
-﻿using Pictomancy;
+﻿using ActionEffectRange.Drawing.Vfx;
+using Pictomancy;
 using System.Collections.Generic;
 
 namespace ActionEffectRange.Drawing
 {
-    // Optional DirectX renderer using the Pictomancy library (Config.UsePictomancy).
-    // Started and stopped when the option changes; if it fails to start or to draw,
-    // it is turned off until the option is toggled again and the default ImGui
-    // renderer is used instead.
+    // Optional renderers using the Pictomancy library (Config.UsePictomancy):
+    // its DirectX renderer, plus its game VFX renderer in the game markers mode
+    // (shapes without a matching marker are drawn with the DirectX renderer).
+    // Started, restarted and stopped when the options change; if it fails to start
+    // or to draw, it is turned off until an option is toggled again and the
+    // default ImGui renderer is used instead.
     internal static class PictomancyRenderer
     {
         private static PctContext? context;
         private static bool failed;
+        // Renderers enabled in the running context
+        private static bool dxEnabled;
+        private static bool vfxEnabled;
+        // Options seen at the previous update
+        private static bool lastWantDx;
+        private static bool lastWantVfx;
 
-        public static bool IsActive => context != null;
+        public static bool IsActive => context != null && dxEnabled;
+        public static bool IsVfxActive => context != null && vfxEnabled;
 
         // Called every frame before drawing
         public static void Update()
         {
-            if (!Config.UsePictomancy)
+            var wantDx = Config.UsePictomancy;
+            var wantVfx = Config.UsePictomancy
+                && Config.PictomancyMode == PictomancyMode.GameMarkers;
+            // An option changed: retry after a failure, restart with the new renderers
+            if (wantDx != lastWantDx || wantVfx != lastWantVfx)
             {
+                lastWantDx = wantDx;
+                lastWantVfx = wantVfx;
                 failed = false;
                 if (context != null) Shutdown();
-                return;
             }
-            if (context == null && !failed) Initialize();
+            if (context == null && !failed && (wantDx || wantVfx))
+                Initialize(wantDx, wantVfx);
         }
 
-        private static void Initialize()
+        private static void Initialize(bool dx, bool vfx)
         {
             try
             {
-                // Buffers sized for this plugin (a few shapes at a time), VFX unused
+                // Buffers sized for this plugin (a few shapes at a time)
                 context = PctService.Initialize(PluginInterface, new PctOptions
                 {
-                    EnableVfxRenderer = false,
+                    EnableDxRenderer = dx,
+                    EnableVfxRenderer = vfx,
                     MaxFans = 256,
                     // Projected outlines are bands of quads (2 triangles per segment)
                     MaxTriangleVertices = 8192 * 3,
@@ -43,7 +60,11 @@ namespace ActionEffectRange.Drawing
                     MaxImages = 16,
                     MaxSprites = 16,
                 });
-                PluginLog.Information("Pictomancy renderer started");
+                dxEnabled = dx;
+                vfxEnabled = vfx;
+                // Plain omens are local files the game is made to load
+                if (vfx) OmenFileRedirect.Enable();
+                PluginLog.Information($"Pictomancy renderer started (DirectX: {dx}, game VFX: {vfx})");
             }
             catch (Exception e)
             {
@@ -51,10 +72,30 @@ namespace ActionEffectRange.Drawing
             }
         }
 
+        // Draws the shapes that have a matching game omen and returns the others.
+        // Omens must be added every frame (by a stable id) or they are removed.
+        public static List<DrawData> DrawVfx(List<DrawData> drawData)
+        {
+            var vfx = context != null && vfxEnabled ? PctService.VfxRenderer : null;
+            if (vfx == null) return drawData;
+            try
+            {
+                var remaining = new List<DrawData>();
+                foreach (var data in drawData)
+                    if (!data.DrawVfx(vfx)) remaining.Add(data);
+                return remaining;
+            }
+            catch (Exception e)
+            {
+                Fail("draw game VFX", e);
+                return drawData;
+            }
+        }
+
         // Returns false if Pictomancy could not draw (the caller then uses ImGui)
         public static bool TryDraw(IEnumerable<DrawData> drawData)
         {
-            if (context == null) return false;
+            if (!IsActive) return false;
             try
             {
                 using var drawList = PctService.Draw(hints: new PctDrawHints
@@ -83,7 +124,7 @@ namespace ActionEffectRange.Drawing
 
         private static PctDxParams DrawParams()
         {
-            var p = Config.PictomancyOcclusion
+            var p = Config.PictomancyDxMode() == PictomancyMode.Overlay && Config.PictomancyOcclusion
                 ? new PctDxParams
                 {
                     OccludedAlpha = Math.Clamp(Config.PictomancyOccludedAlpha, 0, 1),
@@ -92,7 +133,7 @@ namespace ActionEffectRange.Drawing
                 : new PctDxParams();
             // Projection: fills (not outlines) are projected onto the scene geometry
             //  within this height above/below the shape, skipping character pixels
-            if (Config.PictomancyProjection)
+            if (Config.PictomancyDxMode() == PictomancyMode.Projection)
                 p = p with { ProjectionHeight = MathF.Max(.1f, Config.PictomancyProjectionHeight) };
             return p;
         }
@@ -101,7 +142,7 @@ namespace ActionEffectRange.Drawing
         {
             failed = true;
             PluginLog.Error($"Pictomancy failed to {stage}, using the default renderer " +
-                $"until \"Use Pictomancy library\" is turned on again: {e}");
+                $"until a Pictomancy option is turned on again: {e}");
             Shutdown();
         }
 
@@ -109,10 +150,12 @@ namespace ActionEffectRange.Drawing
         {
             var ctx = context;
             context = null;
+            dxEnabled = vfxEnabled = false;
             if (ctx == null) return;
             try
             {
                 ctx.Dispose();
+                OmenFileRedirect.Disable();
                 PluginLog.Information("Pictomancy renderer stopped");
             }
             catch (Exception e)

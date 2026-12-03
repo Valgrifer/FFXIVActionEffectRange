@@ -1,4 +1,5 @@
 ﻿using Dalamud.Bindings.ImGui;
+using ActionEffectRange.Drawing.Vfx;
 using Pictomancy;
 using System.Collections.Generic;
 
@@ -72,7 +73,7 @@ namespace ActionEffectRange.Drawing.Types
             //  (-sin t, cos t) while ours points to (sin a, cos a)
             if (Style.Filled)
                 drawList.AddFanFilled(Origin, 0, Radius,
-                    -Rotation - halfAngle, -Rotation + halfAngle, FillColour);
+                    -Rotation - halfAngle, -Rotation + halfAngle, PctFillColour);
             if (!Style.OuterRing) return;
 
             var segments = Math.Max((int)(CentralAngleCycles * Config.NumSegments), 2);
@@ -86,6 +87,18 @@ namespace ActionEffectRange.Drawing.Types
             polygon.AddRange(ArcPoints(Origin, Radius,
                 Rotation - halfAngle, Rotation + halfAngle, segments, true));
             StrokeInsidePct(drawList, polygon);
+        }
+
+        // Only some angles have an omen (same rotation convention as ours)
+        public override bool DrawVfx(VfxRenderer vfx)
+        {
+            var degrees = (int)MathF.Round(CentralAngleCycles * 360);
+            if (degrees >= 360)
+            {
+                GameOmens.AddCircle(vfx, VfxId(), Origin, Radius, VfxColour);
+                return true;
+            }
+            return GameOmens.AddCone(vfx, VfxId(), Origin, Radius, Rotation, degrees, VfxColour);
         }
 
         public override void Draw(ImDrawListPtr drawList)

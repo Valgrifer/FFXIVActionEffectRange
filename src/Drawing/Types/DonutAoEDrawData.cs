@@ -1,4 +1,5 @@
 ﻿using Dalamud.Bindings.ImGui;
+using ActionEffectRange.Drawing.Vfx;
 using Pictomancy;
 
 namespace ActionEffectRange.Drawing.Types
@@ -25,7 +26,7 @@ namespace ActionEffectRange.Drawing.Types
             if (Style.Filled
                 && (Config.LargeDrawOpt == 0 || Radius < Config.LargeThreshold))
                 drawList.AddFanFilled(Centre, InnerRadius, Radius,
-                    0, 2 * MathF.PI, FillColour);
+                    0, 2 * MathF.PI, PctFillColour);
             if (Style.OuterRing)
             {
                 StrokeInsidePct(drawList, ArcPoints(Centre, Radius,
@@ -33,6 +34,14 @@ namespace ActionEffectRange.Drawing.Types
                 StrokeInsidePct(drawList, ArcPoints(Centre, InnerRadius,
                     0, 2 * MathF.PI, Config.NumSegments, false), outward: true);
             }
+        }
+
+        // Only some hole/radius ratios have an omen
+        public override bool DrawVfx(VfxRenderer vfx)
+        {
+            if (Config.LargeDrawOpt == 1 && Radius >= Config.LargeThreshold)
+                return true;  // no draw large
+            return GameOmens.AddDonut(vfx, VfxId(), Centre, InnerRadius, Radius, VfxColour);
         }
 
         public override void Draw(ImDrawListPtr drawList)

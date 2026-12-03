@@ -48,11 +48,22 @@ Open the configuration window with `/actioneffectrange` or `/aer`.
 
 ## Pictomancy renderer
 
-The option *General > Rendering > Use Pictomancy library* draws the effect ranges with
-[Pictomancy](https://github.com/sourpuh/ffxiv_pictomancy) (by sourpuh), a DirectX
-renderer for 3D world overlays, instead of ImGui: shapes are drawn in the world and
-hidden behind the game UI. If it fails to start or to draw, the plugin logs the error
-and falls back to the default renderer.
+The option *Advanced > Rendering > Use Pictomancy library* draws the effect ranges with
+[Pictomancy](https://github.com/sourpuh/ffxiv_pictomancy) (by sourpuh) instead of ImGui.
+If it fails to start or to draw, the plugin logs the error and falls back to the
+default renderer. Rendering modes:
+
+- **Overlay**: DirectX shapes drawn in the 3D world, optionally hidden under the game UI
+  and behind characters and scenery.
+- **Projected onto the terrain**: fills and outlines follow the ground and scenery and
+  are not drawn over characters.
+- **Game AoE markers**: the game's own AoE markers (omens), drawn by the game in the 3D
+  scene (so also shown correctly by VR plugins). Only some cone angles and donut sizes
+  exist: the other shapes use a fallback rendering (overlay or projection) with its own
+  fill opacity. *Plain markers* are copies of the omens made from the player's game files
+  (no appearing animation, in greys so that they take the plugin's colour); they are
+  loaded through a Penumbra temporary mod in the Base collection when Penumbra is
+  enabled, or through the plugin's own file loading hook otherwise.
 
 Pictomancy is built from source in [lib/Pictomancy](lib/Pictomancy) (adapted to
 KamiToolKit 3, see its README).

@@ -1,4 +1,5 @@
 ﻿using Dalamud.Bindings.ImGui;
+using ActionEffectRange.Drawing.Vfx;
 using Pictomancy;
 using System.Collections.Generic;
 
@@ -26,6 +27,44 @@ namespace ActionEffectRange.Drawing
 
         // Same shape drawn in world space with the Pictomancy renderer
         public abstract void DrawPct(PctDrawList drawList);
+
+        // Same shape drawn with the game's omen VFX (in the 3D scene, so also in VR).
+        // Returns false if no omen matches the shape: it is then drawn the usual way.
+        public virtual bool DrawVfx(VfxRenderer vfx) => false;
+
+        // Identifies this drawing's omens across frames
+        private static uint nextVfxId;
+        private readonly uint vfxId = ++nextVfxId;
+        protected string VfxId(int part = 0) => $"aer{vfxId}.{part}";
+
+        // Fill colour with Pictomancy: in the game markers mode only the shapes
+        //  without a marker are drawn with it, with the fallback fill opacity
+        protected uint PctFillColour
+            => Config.PictomancyMode == PictomancyMode.GameMarkers
+                ? (FillColour & 0x00FFFFFF)
+                    | ((uint)(Math.Clamp(Config.GameVfxFallbackFillAlpha, 0, 1) * 255) << 24)
+                : FillColour;
+
+        // Omen colour: the outline colour with the fill opacity, converted to
+        //  the VFX alpha scale (as Pictomancy does: about x3.2, above 1 is brighter)
+        protected Vector4 VfxColour
+        {
+            get
+            {
+                var c = ImGui.ColorConvertU32ToFloat4(RingColour);
+                c.W = ImGui.ColorConvertU32ToFloat4(FillColour).W;
+                c.W = c.W <= .31372549f ? c.W * 3.1875f : 1 + (c.W - .31372549f) * 1.96f;
+                return c;
+            }
+        }
+
+        // Rectangle from the near end to the far end, of this full width
+        protected bool DrawRectVfx(VfxRenderer vfx, int part, float width,
+            Vector3 nearEndWorldPos, Vector3 farEndWorldPos)
+        {
+            GameOmens.AddLine(vfx, VfxId(part), nearEndWorldPos, farEndWorldPos, width / 2, VfxColour);
+            return true;
+        }
 
 
         protected static float CalcRotation(Vector3 origin, Vector3 target)
@@ -105,7 +144,7 @@ namespace ActionEffectRange.Drawing
             var (p1, p2, p3, p4) = CalcRectCornersWorldPos(
                 nearEndWorldPos, farEndWorldPos, direction, width / 2);
             if (Style.Filled)
-                drawList.AddQuadFilled(p1, p2, p3, p4, FillColour);
+                drawList.AddQuadFilled(p1, p2, p3, p4, PctFillColour);
             if (Style.OuterRing)
                 StrokeInsidePct(drawList, [p1, p2, p3, p4]);
         }
@@ -156,7 +195,7 @@ namespace ActionEffectRange.Drawing
 
             // Projected onto the terrain: strokes cannot be projected, so the outline
             //  is a filled band (projected like the fill) along the inside of the border
-            if (Config.PictomancyProjection)
+            if (Config.PictomancyDxMode() == PictomancyMode.Projection)
             {
                 FillBandInsidePct(drawList, points, sign);
                 return;

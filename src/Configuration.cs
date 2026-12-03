@@ -6,7 +6,7 @@ namespace ActionEffectRange
     [Serializable]
     public partial class Configuration : IPluginConfiguration
     {
-        public int Version { get; set; } = 2;
+        public int Version { get; set; } = 3;
 
         public bool Enabled = true;
         public bool EnabledPvP = true;
@@ -47,11 +47,22 @@ namespace ActionEffectRange
         public bool UsePictomancy = false;
         public bool PictomancyHideUnderUi = true;   // mask the drawings under the game UI
         public int PictomancyMaxAlpha = 255;        // max opacity of all drawings (0-255)
+        public PictomancyMode PictomancyMode = PictomancyMode.Overlay;
+        // Overlay mode
         public bool PictomancyOcclusion = false;    // hidden behind characters and scenery
         public float PictomancyOccludedAlpha = 0f;  // opacity of the hidden parts
         public float PictomancyOcclusionTolerance = .5f;    // metres, for uneven ground
-        public bool PictomancyProjection = false;   // fills projected onto the terrain
+        // Projection mode
         public float PictomancyProjectionHeight = 3f;   // metres above and below the shape
+        // Game markers mode
+        public bool GameVfxPlain = true;        // omens without intro animation, in greys
+        // Shapes without a game marker: drawn with this mode (overlay or projection)
+        //  and this fill opacity (the fill opacity is the markers' one)
+        public PictomancyMode PictomancyFallbackMode = PictomancyMode.Overlay;
+        public float GameVfxFallbackFillAlpha = .1f;
+
+        // Old (version 2): replaced by PictomancyMode.Projection
+        public bool PictomancyProjection = false;
 
         public float DrawDelay = .4f;
         public float PersistSeconds = 1;
@@ -84,6 +95,12 @@ namespace ActionEffectRange
                 _ => true,
             };
 
+        // Mode of the DirectX renderer: in the game markers mode, the fallback mode
+        public PictomancyMode PictomancyDxMode()
+            => PictomancyMode != PictomancyMode.GameMarkers ? PictomancyMode
+                : PictomancyFallbackMode == PictomancyMode.Projection
+                    ? PictomancyMode.Projection : PictomancyMode.Overlay;
+
         // Bring older saved configurations up to date
         public void Migrate()
         {
@@ -94,11 +111,26 @@ namespace ActionEffectRange
                 Version = 2;
                 Save();
             }
+            if (Version < 3)
+            {
+                if (PictomancyProjection) PictomancyMode = PictomancyMode.Projection;
+                PictomancyProjection = false;
+                Version = 3;
+                Save();
+            }
         }
 
         public void Save()
         {
             PluginInterface.SavePluginConfig(this);
         }
+    }
+
+    // How the Pictomancy library draws (Config.UsePictomancy)
+    public enum PictomancyMode
+    {
+        Overlay = 0,        // flat shapes drawn over the scene
+        Projection = 1,     // shapes projected onto the terrain
+        GameMarkers = 2,    // the game's own AoE markers (omens)
     }
 }

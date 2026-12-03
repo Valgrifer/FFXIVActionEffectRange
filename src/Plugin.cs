@@ -30,6 +30,8 @@ namespace ActionEffectRange
         [PluginService]
                 internal static IGameInteropProvider InteropProvider { get; private set; } = null!;
         [PluginService]
+        internal static ISigScanner SigScanner { get; private set; } = null!;
+        [PluginService]
         internal static IFramework Framework { get; private set; } = null!;
         [PluginService]
         internal static IClientState ClientState { get; private set; } = null!;
