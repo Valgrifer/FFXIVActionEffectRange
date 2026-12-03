@@ -1,4 +1,5 @@
 ﻿using Dalamud.Bindings.ImGui;
+using ActionEffectRange.Drawing.Vfx;
 using Pictomancy;
 
 namespace ActionEffectRange.Drawing.Types
@@ -40,7 +41,7 @@ namespace ActionEffectRange.Drawing.Types
         {
             if (Config.LargeDrawOpt == 1 && Radius >= Config.LargeThreshold)
                 return true;  // no draw large
-            return vfx.AddDonut(VfxId(), Centre, InnerRadius, Radius, VfxColour);
+            return GameOmens.AddDonut(vfx, VfxId(), Centre, InnerRadius, Radius, VfxColour);
         }
 
         public override void Draw(ImDrawListPtr drawList)

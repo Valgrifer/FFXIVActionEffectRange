@@ -55,6 +55,7 @@ namespace ActionEffectRange
         // Draw with the game's own VFX (omens): shown in the 3D scene, works in VR;
         //  shapes without a matching omen use the renderer above
         public bool UseGameVfx = false;
+        public bool GameVfxPlain = true;        // omens without intro animation, in greys
         public float GameVfxIntensity = 1f;     // omen colour alpha (above 1 is brighter)
 
         public float DrawDelay = .4f;

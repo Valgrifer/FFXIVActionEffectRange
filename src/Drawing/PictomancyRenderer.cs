@@ -1,4 +1,5 @@
-﻿using Pictomancy;
+﻿using ActionEffectRange.Drawing.Vfx;
+using Pictomancy;
 using System.Collections.Generic;
 
 namespace ActionEffectRange.Drawing
@@ -59,6 +60,8 @@ namespace ActionEffectRange.Drawing
                 });
                 dxEnabled = dx;
                 vfxEnabled = vfx;
+                // Plain omens are local files the game is made to load
+                if (vfx) OmenFileRedirect.Enable();
                 PluginLog.Information($"Pictomancy renderer started (DirectX: {dx}, game VFX: {vfx})");
             }
             catch (Exception e)
@@ -150,6 +153,7 @@ namespace ActionEffectRange.Drawing
             try
             {
                 ctx.Dispose();
+                OmenFileRedirect.Disable();
                 PluginLog.Information("Pictomancy renderer stopped");
             }
             catch (Exception e)

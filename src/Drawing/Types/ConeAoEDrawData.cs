@@ -1,4 +1,5 @@
 ﻿using Dalamud.Bindings.ImGui;
+using ActionEffectRange.Drawing.Vfx;
 using Pictomancy;
 using System.Collections.Generic;
 
@@ -94,10 +95,10 @@ namespace ActionEffectRange.Drawing.Types
             var degrees = (int)MathF.Round(CentralAngleCycles * 360);
             if (degrees >= 360)
             {
-                vfx.AddCircle(VfxId(), Origin, Radius, VfxColour);
+                GameOmens.AddCircle(vfx, VfxId(), Origin, Radius, VfxColour);
                 return true;
             }
-            return vfx.AddCone(VfxId(), Origin, Radius, Rotation, degrees, VfxColour);
+            return GameOmens.AddCone(vfx, VfxId(), Origin, Radius, Rotation, degrees, VfxColour);
         }
 
         public override void Draw(ImDrawListPtr drawList)

@@ -246,6 +246,11 @@ namespace ActionEffectRange.UI
                     "Coloured with the outline colour; fill and outline options do not apply.\n" +
                     "Cones and donuts exist only for some angles / hole sizes:\n" +
                     "the others are drawn with the renderer above."))
+            .Checkbox("Plain markers (no appearing animation, greys)", Config.GameVfxPlain,
+                v => Set(() => Config.GameVfxPlain = v),
+                n => Tooltip(n, "Use copies of the game markers made from your game files:\n" +
+                    "shown at once in their final state, in greys so that they\n" +
+                    "take the outline colour. Off: the game's own orange markers."))
             .Row("Marker intensity", r => r.SliderInput(
                     Config.GameVfxIntensity, .1f, 3, .1f, 1,
                     v => Set(() => Config.GameVfxIntensity = v),

@@ -1,4 +1,5 @@
 ﻿using Dalamud.Bindings.ImGui;
+using ActionEffectRange.Drawing.Vfx;
 using Pictomancy;
 using System.Collections.Generic;
 
@@ -51,7 +52,7 @@ namespace ActionEffectRange.Drawing
         protected bool DrawRectVfx(VfxRenderer vfx, int part, float width,
             Vector3 nearEndWorldPos, Vector3 farEndWorldPos)
         {
-            vfx.AddLine(VfxId(part), nearEndWorldPos, farEndWorldPos, width / 2, VfxColour);
+            GameOmens.AddLine(vfx, VfxId(part), nearEndWorldPos, farEndWorldPos, width / 2, VfxColour);
             return true;
         }
 
