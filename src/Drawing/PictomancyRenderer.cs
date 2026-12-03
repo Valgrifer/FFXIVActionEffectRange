@@ -72,23 +72,23 @@ namespace ActionEffectRange.Drawing
             }
         }
 
-        // Draws the shapes that have a matching game omen and returns the others.
+        // Draws the shapes that have a matching game omen and removes them from
+        //  the list (the others are drawn the usual way).
         // Omens must be added every frame (by a stable id) or they are removed.
-        public static List<DrawData> DrawVfx(List<DrawData> drawData)
+        public static void DrawVfx(List<DrawData> drawData)
         {
             var vfx = context != null && vfxEnabled ? PctService.VfxRenderer : null;
-            if (vfx == null) return drawData;
+            if (vfx == null) return;
             try
             {
-                var remaining = new List<DrawData>();
-                foreach (var data in drawData)
-                    if (!data.DrawVfx(vfx)) remaining.Add(data);
-                return remaining;
+                var kept = 0;
+                for (var i = 0; i < drawData.Count; i++)
+                    if (!drawData[i].DrawVfx(vfx)) drawData[kept++] = drawData[i];
+                drawData.RemoveRange(kept, drawData.Count - kept);
             }
             catch (Exception e)
             {
                 Fail("draw game VFX", e);
-                return drawData;
             }
         }
 

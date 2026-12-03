@@ -16,7 +16,7 @@ namespace ActionEffectRange.Drawing.Workers
             Vector3 originPos, Vector3 targetPos, float rotation);
         public void CleanupOld();
         public bool HasDataToDraw();
-        // Drawings to show this frame
-        public IEnumerable<DrawData> VisibleDrawData();
+        // Adds the drawings to show this frame
+        public void CollectVisible(List<DrawData> visible);
     }
 }

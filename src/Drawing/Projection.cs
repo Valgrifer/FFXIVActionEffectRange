@@ -6,6 +6,26 @@ namespace ActionEffectRange.Drawing
 {
     internal unsafe static class Projection
     {
+        // Camera and screen of the current frame, read once per frame
+        //  (shapes project many points)
+        private static Matrix4x4 viewProjection;
+        private static Vector2 windowPos;
+        private static float width, height;
+        private static bool valid;
+
+        // Called once per frame before drawing
+        public static void BeginFrame()
+        {
+            var control = Control.Instance();
+            var device = Device.Instance();
+            valid = control != null && device != null;
+            if (!valid) return;
+            viewProjection = control->ViewProjectionMatrix;
+            windowPos = ImGuiHelpers.MainViewport.Pos;
+            width = device->Width;
+            height = device->Height;
+        }
+
         public static bool WorldToScreen(Vector3 worldPos, out Vector2 screenPos)
             => WorldToScreen(worldPos, out screenPos, out _);
 
@@ -14,24 +34,16 @@ namespace ActionEffectRange.Drawing
         internal static bool WorldToScreen(
             Vector3 worldPos, out Vector2 screenPos, out Vector3 pCoordsRaw)
         {
-            var control = Control.Instance();
-            var device = Device.Instance();
-            if (control == null || device == null)
+            if (!valid)
             {
                 screenPos = default;
                 pCoordsRaw = default;
                 return false;
             }
 
-            var windowPos = ImGuiHelpers.MainViewport.Pos;
-            var viewProjectionMatrix = control->ViewProjectionMatrix;
-
-            float width = device->Width;
-            float height = device->Height;
-
             // The game uses a reversed-Z infinite projection: clip-space Z is constant,
             // the depth is in W (> 0 in front of the camera).
-            var clip = Vector4.Transform(worldPos, viewProjectionMatrix);
+            var clip = Vector4.Transform(worldPos, viewProjection);
             // Callers use .Z as the depth to discard points behind the camera
             var pCoords = new Vector3(clip.X, clip.Y, clip.W);
             pCoordsRaw = pCoords;

@@ -34,11 +34,11 @@ namespace ActionEffectRange.Drawing.Workers
                 => data.ElapsedSeconds > Config.DrawDelay + data.Style.PersistSeconds);
         }
 
-        public IEnumerable<DrawData> VisibleDrawData()
+        public void CollectVisible(List<DrawData> visible)
         {
             foreach (var data in drawDataQueue)
                 if (data.ElapsedSeconds >= Config.DrawDelay)
-                    yield return data;
+                    visible.Add(data);
         }
 
         public bool HasDataToDraw() => drawDataQueue.Count > 0;

@@ -77,12 +77,12 @@ namespace ActionEffectRange.Drawing.Workers
             }
         }
 
-        public IEnumerable<DrawData> VisibleDrawData()
+        public void CollectVisible(List<DrawData> visible)
         {
-            if (!ActionManagerHelper.IsCasting) yield break;
+            if (!ActionManagerHelper.IsCasting) return;
             foreach (var data in drawDataQueue)
                 if (data.ElapsedSeconds >= drawDelay)
-                    yield return data;
+                    visible.Add(data);
         }
 
         public void QueueDrawing(uint sequence, EffectRangeData effectRangeData,

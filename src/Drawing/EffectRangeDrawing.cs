@@ -12,7 +12,9 @@ namespace ActionEffectRange.Drawing
     public static class EffectRangeDrawing
     {
         private static readonly List<IDrawWorker> workers = new();
-        
+        // Drawings of the current frame (reused)
+        private static readonly List<DrawData> visible = new();
+
 
         static EffectRangeDrawing()
         {
@@ -41,16 +43,17 @@ namespace ActionEffectRange.Drawing
                 return;
             }
 
-            workers.ForEach(worker => worker.CleanupOld());
+            foreach (var worker in workers) worker.CleanupOld();
 
             if (!HasDataToDraw()) return;
 
-            var visible = new List<DrawData>();
-            workers.ForEach(worker => visible.AddRange(worker.VisibleDrawData()));
+            visible.Clear();
+            foreach (var worker in workers) worker.CollectVisible(visible);
             // Game omens first; shapes without a matching omen are drawn below
             if (PictomancyRenderer.IsVfxActive)
-                visible = PictomancyRenderer.DrawVfx(visible);
+                PictomancyRenderer.DrawVfx(visible);
             if (visible.Count == 0) return;
+            Projection.BeginFrame();
 
             // Pictomancy draws only when there is something to draw
             if (PictomancyRenderer.IsActive && PictomancyRenderer.TryDraw(visible))
@@ -203,6 +206,10 @@ namespace ActionEffectRange.Drawing
         }
 
         private static bool HasDataToDraw()
-            => workers.Exists(worker => worker.HasDataToDraw());
+        {
+            foreach (var worker in workers)
+                if (worker.HasDataToDraw()) return true;
+            return false;
+        }
     }
 }
