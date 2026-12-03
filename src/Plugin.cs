@@ -89,7 +89,6 @@ namespace ActionEffectRange
             PluginInterface.UiBuilder.OpenMainUi += OnOpenConfigUi;
 
             PluginInterface.UiBuilder.Draw += EffectRangeDrawing.OnTick;
-            Framework.Update += EffectRangeDrawing.OnFrameworkUpdate;
 
             ClientState.Logout += OnLogOut;
             ClientState.TerritoryChanged += CheckTerritory;
@@ -198,7 +197,6 @@ namespace ActionEffectRange
             registeredCommands.Clear();
             
             PluginInterface.UiBuilder.Draw -= EffectRangeDrawing.OnTick;
-            Framework.Update -= EffectRangeDrawing.OnFrameworkUpdate;
             PictomancyRenderer.Shutdown();
 
             ClientState.Logout -= OnLogOut;

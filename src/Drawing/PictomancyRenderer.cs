@@ -62,8 +62,12 @@ namespace ActionEffectRange.Drawing
                 });
                 dxEnabled = dx;
                 vfxEnabled = vfx;
-                // Plain omens are local files the game is made to load
-                if (vfx) OmenFileRedirect.Enable();
+                if (vfx)
+                {
+                    // Plain omens are local files the game is made to load
+                    OmenFileRedirect.Enable();
+                    Framework.Update += EffectRangeDrawing.OnFrameworkUpdate;
+                }
                 PluginLog.Information($"Pictomancy renderer started (DirectX: {dx}, game VFX: {vfx})");
             }
             catch (Exception e)
@@ -150,6 +154,7 @@ namespace ActionEffectRange.Drawing
         {
             var ctx = context;
             context = null;
+            Framework.Update -= EffectRangeDrawing.OnFrameworkUpdate;
             dxEnabled = vfxEnabled = false;
             if (ctx == null) return;
             try
