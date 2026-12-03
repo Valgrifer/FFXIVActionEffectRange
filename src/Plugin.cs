@@ -184,6 +184,15 @@ namespace ActionEffectRange
             if (Config.LogDebug) PluginLog.Debug(msg);
         }
 
+        // Interpolated messages are only formatted when debug logging is on
+        //  (some are logged for every action effect received)
+        public static void LogUserDebug(
+            [System.Runtime.CompilerServices.InterpolatedStringHandlerArgument]
+            ref DebugLogHandler msg)
+        {
+            if (msg.Enabled) PluginLog.Debug(msg.ToStringAndClear());
+        }
+
 
         #region IDisposable Support
         protected virtual void Dispose(bool disposing)
@@ -227,5 +236,26 @@ namespace ActionEffectRange
             GC.SuppressFinalize(this);
         }
         #endregion
+    }
+
+    [System.Runtime.CompilerServices.InterpolatedStringHandler]
+    public ref struct DebugLogHandler
+    {
+        private System.Runtime.CompilerServices.DefaultInterpolatedStringHandler inner;
+        public readonly bool Enabled;
+
+        public DebugLogHandler(int literalLength, int formattedCount, out bool shouldAppend)
+        {
+            Enabled = shouldAppend = Plugin.Config.LogDebug;
+            inner = Enabled ? new(literalLength, formattedCount) : default;
+        }
+
+        public void AppendLiteral(string value) => inner.AppendLiteral(value);
+        public void AppendFormatted<T>(T value) => inner.AppendFormatted(value);
+        public void AppendFormatted<T>(T value, string? format) => inner.AppendFormatted(value, format);
+        public void AppendFormatted<T>(T value, int alignment) => inner.AppendFormatted(value, alignment);
+        public void AppendFormatted<T>(T value, int alignment, string? format)
+            => inner.AppendFormatted(value, alignment, format);
+        public string ToStringAndClear() => Enabled ? inner.ToStringAndClear() : string.Empty;
     }
 }
