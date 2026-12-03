@@ -64,20 +64,11 @@ namespace ActionEffectRange
             get => _enabled;
             set
             {
-                if (value != _enabled)
-                {
-                    if (value) 
-                    {
-                        EffectRangeDrawing.Reset();
-                        ActionWatcher.Enable();
-                    }
-                    else
-                    {
-                        EffectRangeDrawing.Reset();
-                        ActionWatcher.Disable();
-                    }
-                    _enabled = value;
-                }
+                if (value == _enabled) return;
+                EffectRangeDrawing.Reset();
+                if (value) ActionWatcher.Enable();
+                else ActionWatcher.Disable();
+                _enabled = value;
             }
         }
         internal static bool DrawWhenCasting;

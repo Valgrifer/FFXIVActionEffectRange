@@ -251,6 +251,8 @@ namespace ActionEffectRange.Actions
                     return;
                 }
 
+                // Read once: each access to the local player creates a new object
+                var localPlayer = IsPlayerLoaded ? LocalPlayer : null;
                 var headerTargetId = (ulong)header->AnimationTargetId;
                 var actionId = header->ActionId;
                 var sourceSeq = header->SourceSequence;
@@ -262,8 +264,8 @@ namespace ActionEffectRange.Actions
 
                 // The server validated our cast before it ends on our side: the
                 //  casting drawing is replaced by the drawing of the actual effect
-                if (sourceSeq > 0 && IsPlayerLoaded
-                    && casterEntityId == LocalPlayer!.EntityId)
+                if (sourceSeq > 0 && localPlayer != null
+                    && casterEntityId == localPlayer.EntityId)
                     EffectRangeDrawing.OnCastValidated(sourceSeq);
 
                 if (sourceSeq > 0)
@@ -276,16 +278,15 @@ namespace ActionEffectRange.Actions
                     }
                 }
 
-                if (!IsPlayerLoaded)
+                if (localPlayer == null)
                 {
                     LogUserDebug($"---Skip: PC not loaded");
                     return;
                 }
 
-                var localPlayer = LocalPlayer!;
+                // (no pet: its id is 0)
                 if (casterEntityId != localPlayer.EntityId
-                    && (!PetWatcher.HasPetPresent
-                        || PetWatcher.GetPetObjectId() != casterEntityId))
+                    && PetWatcher.GetPetObjectId() != casterEntityId)
                 {
                     LogUserDebug($"---Skip: Effect triggered by others");
                     return;
