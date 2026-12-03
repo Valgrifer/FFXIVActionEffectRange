@@ -40,6 +40,14 @@ namespace ActionEffectRange.Drawing.Workers
             drawDataQueue.Clear();
         }
 
+        // The sequence is kept, so the same cast is not drawn again until it ends
+        public void OnCastValidated(uint sequence)
+        {
+            if (sequence != this.sequence || drawDataQueue.Count == 0) return;
+            LogUserDebug($"{GetType().Name}: cast seq={sequence} validated, clearing");
+            Clear();
+        }
+
         public void Reset()
         {
             Clear();

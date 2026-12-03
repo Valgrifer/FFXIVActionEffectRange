@@ -80,6 +80,14 @@ namespace ActionEffectRange.Drawing
                         originPos, targetPos, rotation);
             });
         
+        // Remove the casting drawing of this cast (its effect was received)
+        public static void OnCastValidated(uint sequence)
+        {
+            foreach (var worker in workers)
+                if (worker is CastingDrawWorker castingWorker)
+                    castingWorker.OnCastValidated(sequence);
+        }
+
         // Draw an action's effect range as if the local player had just used it
         //  on themselves (centred on / facing from the player)
         public static bool DrawTest(uint actionId)

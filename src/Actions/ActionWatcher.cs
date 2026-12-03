@@ -260,6 +260,12 @@ namespace ActionEffectRange.Actions
                     $"source={casterEntityId:X}, target={headerTargetId:X}, " +
                     $"action={actionId}, seq={sourceSeq}, pos={position}");
 
+                // The server validated our cast before it ends on our side: the
+                //  casting drawing is replaced by the drawing of the actual effect
+                if (sourceSeq > 0 && IsPlayerLoaded
+                    && casterEntityId == LocalPlayer!.EntityId)
+                    EffectRangeDrawing.OnCastValidated(sourceSeq);
+
                 if (sourceSeq > 0)
                 {
                     lastReceivedMainSeq = sourceSeq;
