@@ -17,6 +17,8 @@ namespace ActionEffectRange.Actions
         private const int MaxSkippedSeqs = 256;
 
         private static ushort lastRecordedSeq = 0;
+        // Sequence of the cast already drawn by draw-when-casting
+        private static ushort lastCastingDrawSeq = 0;
         private static ushort lastReceivedMainSeq = 0;
 
         private static readonly ActionSeqRecord playerActionSeqs = new(5);
@@ -155,6 +157,16 @@ namespace ActionEffectRange.Actions
                 LogUserDebug($"---Skip: not casting");
                 return;
             }
+
+            // Pressing the action again while casting calls UseAction again for
+            //  the same cast (same sequence): it is already drawn
+            var castSeq = ActionManagerHelper.CurrentSeq;
+            if (castSeq == lastCastingDrawSeq)
+            {
+                LogUserDebug($"---Skip: cast seq={castSeq} already drawn");
+                return;
+            }
+            lastCastingDrawSeq = castSeq;
 
             var castActionId = ActionManagerHelper.CastingActionId;
 
