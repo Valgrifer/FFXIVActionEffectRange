@@ -45,6 +45,8 @@ namespace ActionEffectRange
 
         // Draw with the Pictomancy DirectX renderer instead of ImGui
         public bool UsePictomancy = false;
+        public bool PictomancyHideUnderUi = true;   // mask the drawings under the game UI
+        public int PictomancyMaxAlpha = 255;        // max opacity of all drawings (0-255)
 
         public float DrawDelay = .4f;
         public float PersistSeconds = 1;

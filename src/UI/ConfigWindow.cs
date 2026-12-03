@@ -179,8 +179,17 @@ namespace ActionEffectRange.UI
             .Checkbox("Use Pictomancy library", Config.UsePictomancy,
                 v => Set(() => Config.UsePictomancy = v),
                 n => Tooltip(n, "Draw with the Pictomancy DirectX renderer instead of ImGui:\n" +
-                    "shapes are drawn in the 3D world and hidden behind the game UI.\n" +
+                    "shapes are drawn in the 3D world.\n" +
                     "If it fails to start, the default renderer is used (see the log)."))
+            .Checkbox("Hide drawings under the game UI", Config.PictomancyHideUnderUi,
+                v => Set(() => Config.PictomancyHideUnderUi = v),
+                n => Tooltip(n, "Pictomancy only. Drawings do not cover the native UI.\n" +
+                    "Not available with 3D resolution scaling."))
+            .Row("Max opacity", r => r.SliderInput(
+                    Config.PictomancyMaxAlpha, 0, 255, 1, 0,
+                    v => Set(() => Config.PictomancyMaxAlpha = (int)v),
+                    n => Tooltip(n.Slider, "Pictomancy only. Maximum opacity of all drawings (0-255).")),
+                RowRatios)
             .Spacer(CategorySpacing)
             .CategoryLabel("Debug")
             .Checkbox("Log debug info to the Dalamud log", Config.LogDebug,

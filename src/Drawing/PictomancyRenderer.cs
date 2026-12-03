@@ -1,4 +1,4 @@
-using Pictomancy;
+﻿using Pictomancy;
 using System.Collections.Generic;
 
 namespace ActionEffectRange.Drawing
@@ -56,7 +56,13 @@ namespace ActionEffectRange.Drawing
             if (context == null) return false;
             try
             {
-                using var drawList = PctService.Draw();
+                using var drawList = PctService.Draw(hints: new PctDrawHints
+                {
+                    // Default: best available mask (none if not possible, e.g. with
+                    //  3D resolution scaling)
+                    UIMask = Config.PictomancyHideUnderUi ? UIMask.Default : UIMask.None,
+                    MaxAlpha = (byte)Math.Clamp(Config.PictomancyMaxAlpha, 0, 255),
+                });
                 // null: nothing should be drawn now (cutscene, screen fade...)
                 if (drawList == null) return true;
                 foreach (var data in drawData)
