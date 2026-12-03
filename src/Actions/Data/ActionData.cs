@@ -87,12 +87,15 @@ namespace ActionEffectRange.Actions.Data
             actionStyleList.Reload();
         }
 
+        // Copies the lists to the config; writeToFile: the config file is written
+        //  (once, shortly after)
         public static void SaveCustomisedData(bool writeToFile = false)
         {
-            actionBlacklist.Save(writeToFile);
-            aoeTypeOverridingList.Save(writeToFile);
-            coneAoeOverridingList.Save(writeToFile);
-            actionStyleList.Save(writeToFile);
+            actionBlacklist.Save();
+            aoeTypeOverridingList.Save();
+            coneAoeOverridingList.Save();
+            actionStyleList.Save();
+            if (writeToFile) Config.SaveSoon();
         }
 
         public static bool AddToActionBlacklist(uint actionId)

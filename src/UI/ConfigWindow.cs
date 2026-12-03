@@ -624,7 +624,7 @@ namespace ActionEffectRange.UI
         private static void Set(Action apply)
         {
             apply();
-            Config.Save();
+            Config.SaveSoon();
             RefreshConfig();
         }
 

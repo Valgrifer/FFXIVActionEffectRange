@@ -122,7 +122,22 @@ namespace ActionEffectRange
 
         public void Save()
         {
+            saveRequestedAt = -1;
             PluginInterface.SavePluginConfig(this);
+        }
+
+        // Config UI changes (e.g. each step of a slider) are written to the file
+        //  once, a moment after the last change
+        private const double SaveDelay = 1;
+        private double saveRequestedAt = -1;
+
+        public void SaveSoon() => saveRequestedAt = Game.Now;
+
+        // Called every frame
+        public void SaveIfRequested()
+        {
+            if (saveRequestedAt >= 0 && Game.Now - saveRequestedAt >= SaveDelay)
+                Save();
         }
     }
 

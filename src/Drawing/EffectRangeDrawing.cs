@@ -33,6 +33,7 @@ namespace ActionEffectRange.Drawing
 
         public static void OnTick()
         {
+            Config.SaveIfRequested();
             PictomancyRenderer.Update();
 
             if (!Config.Enabled) return;
