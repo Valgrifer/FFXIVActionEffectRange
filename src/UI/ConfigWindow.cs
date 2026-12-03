@@ -37,6 +37,10 @@ namespace ActionEffectRange.UI
         private int coneAngleDeg = 90;
         private int coneOffsetDeg = 0;
 
+        private CheckboxNode? occlusionCheckbox;
+        private SliderInputNode? occludedAlphaInput;
+        private SliderInputNode? occlusionToleranceInput;
+
         private ListNode<ActionEntry, ActionListItemNode>? styleListNode;
         private ActionEntry? selectedStyled;
         private ActionStyleEditorWindow? styleEditor;
@@ -61,6 +65,16 @@ namespace ActionEffectRange.UI
             base.OnShow(addon);
             // Lists build their rows before they have their final size
             RebuildLists();
+            UpdatePictomancyOptions();
+        }
+
+        // Occlusion options do not apply to projected drawings: greyed out then
+        private void UpdatePictomancyOptions()
+        {
+            var occlusionApplies = !Config.PictomancyProjection;
+            occlusionCheckbox?.IsEnabled = occlusionApplies;
+            occludedAlphaInput?.IsEnabled = occlusionApplies;
+            occlusionToleranceInput?.IsEnabled = occlusionApplies;
         }
 
         protected override unsafe void OnUpdate(AtkUnitBase* addon)
@@ -92,6 +106,9 @@ namespace ActionEffectRange.UI
         {
             blacklistNode = null;
             coneListNode = null;
+            occlusionCheckbox = null;
+            occludedAlphaInput = null;
+            occlusionToleranceInput = null;
             coneAngleInput = null;
             coneOffsetInput = null;
             selectedBlacklisted = null;
@@ -193,24 +210,28 @@ namespace ActionEffectRange.UI
                     n => Tooltip(n.Slider, "Pictomancy only. Maximum opacity of all drawings (0-255).")),
                 RowRatios)
             .Checkbox("Draw under characters and scenery", Config.PictomancyOcclusion,
-                v => Set(() => Config.PictomancyOcclusion = v),
+                v => Set(() => Config.PictomancyOcclusion = v), out occlusionCheckbox,
                 n => Tooltip(n, "Pictomancy only. Parts of the drawings behind characters,\n" +
-                    "walls or other scenery are hidden (or faded)."))
+                    "walls or other scenery are hidden (or faded).\n" +
+                    "Not used when projecting onto the terrain."))
             .Row("Opacity when hidden", r => r.SliderInput(
                     Config.PictomancyOccludedAlpha, 0, 1, .05f, 2,
-                    v => Set(() => Config.PictomancyOccludedAlpha = v),
-                    n => Tooltip(n.Slider, "0: hidden parts are invisible; 1: fully visible.")),
+                    v => Set(() => Config.PictomancyOccludedAlpha = v), out occludedAlphaInput,
+                    n => Tooltip(n.Slider, "0: hidden parts are invisible; 1: fully visible.\n" +
+                        "Not used when projecting onto the terrain.")),
                 RowRatios)
             .Row("Ground tolerance (m)", r => r.SliderInput(
                     Config.PictomancyOcclusionTolerance, 0, 3, .1f, 1,
-                    v => Set(() => Config.PictomancyOcclusionTolerance = v),
+                    v => Set(() => Config.PictomancyOcclusionTolerance = v), out occlusionToleranceInput,
                     n => Tooltip(n.Slider, "Drawings are flat: parts at most this far below\n" +
-                        "uneven ground are still drawn.")),
+                        "uneven ground are still drawn.\n" +
+                        "Not used when projecting onto the terrain.")),
                 RowRatios)
             .Checkbox("Project onto the terrain", Config.PictomancyProjection,
-                v => Set(() => Config.PictomancyProjection = v),
-                n => Tooltip(n, "Pictomancy only. Fills follow the ground and scenery\n" +
-                    "and are not drawn over characters. Outlines stay flat."))
+                v => { Set(() => Config.PictomancyProjection = v); UpdatePictomancyOptions(); },
+                n => Tooltip(n, "Pictomancy only. Fills and outlines follow the ground and\n" +
+                    "scenery and are not drawn over characters. Hidden parts\n" +
+                    "(behind walls...) are never drawn: the options above do not apply."))
             .Row("Projection height (m)", r => r.SliderInput(
                     Config.PictomancyProjectionHeight, .5f, 10, .5f, 1,
                     v => Set(() => Config.PictomancyProjectionHeight = v),

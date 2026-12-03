@@ -24,6 +24,16 @@ namespace ActionEffectRange.UI
         public TextInputNode Input { get; }
         public Action<float>? OnValueUpdate { get; set; }
 
+        public bool IsEnabled
+        {
+            get => Slider.IsEnabled;
+            set
+            {
+                Slider.IsEnabled = value;
+                Input.IsEnabled = value;
+            }
+        }
+
         public float Value
         {
             get => value;
