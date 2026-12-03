@@ -71,16 +71,29 @@ namespace ActionEffectRange.UI
         }
 
         // The text set before the owning window is fully set up gets cleared, so
-        // windows call this every frame: shows the value again whenever the
-        // displayed text differs, unless the user is typing in the field
+        // windows call this every frame: shows the value again when the displayed
+        // text differs, unless the user is typing in the field.
+        // The text is checked after a change or an edit, and otherwise only from
+        //  time to time (it is not read and formatted on every frame).
+        private const int RecheckFrames = 60;
+        private static int frame;
+        private bool synced;
+
         public static void SyncAll()
         {
+            var recheck = ++frame % RecheckFrames == 0;
             foreach (var node in Live)
             {
-                if (node.Input.IsFocused) continue;
+                if (node.Input.IsFocused)
+                {
+                    node.synced = false;
+                    continue;
+                }
+                if (node.synced && !recheck) continue;
                 var text = node.Format(node.value);
                 if (node.Input.CurrentTextNode.String.ExtractText() != text)
                     node.Input.SetValueSilent(text);
+                node.synced = true;
             }
         }
 
@@ -117,6 +130,7 @@ namespace ActionEffectRange.UI
             value = newValue;
             if (updateSlider) Slider.SetValueSilent(value);
             Input.SetValueSilent(Format(value));
+            synced = false;     // checked again next frame
             if (notify && changed) OnValueUpdate?.Invoke(value);
         }
 
