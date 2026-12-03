@@ -8,7 +8,8 @@ namespace ActionEffectRange.Drawing.Vfx
 {
     // Makes the game load some of its file paths from local files.
     // Used for the plain omens (paths that do not exist in the game data).
-    // - With Penumbra: through a temporary mod (Penumbra IPC) for all collections.
+    // - With Penumbra: through a temporary mod (Penumbra IPC) in the collection
+    //   assigned to Base (Default).
     // - Without (or if the IPC fails): with an own hook, the way Penumbra does it:
     //   game file reads go through ReadSqPack; for a redirected path the file
     //   descriptor is switched to "unpacked" mode with the local path, and the
@@ -17,6 +18,9 @@ namespace ActionEffectRange.Drawing.Vfx
     {
         private const string PenumbraTag = "ActionEffectRange";
         private const int PenumbraPriority = 99;
+        private const byte PenumbraBaseCollection = 224;    // ApiCollectionType.Default
+        // Collection the temporary mod is in
+        private static Guid penumbraCollection;
 
         // Same signatures as Penumbra
         private const string ReadSqPackSig = "40 56 41 56 48 83 EC ?? 0F BE 02";
@@ -72,10 +76,25 @@ namespace ActionEffectRange.Drawing.Vfx
         {
             try
             {
+                if (penumbraCollection == Guid.Empty)
+                {
+                    var collection = PluginInterface
+                        .GetIpcSubscriber<byte, (Guid Id, string Name)?>("Penumbra.GetCollection")
+                        .InvokeFunc(PenumbraBaseCollection);
+                    if (collection == null)
+                    {
+                        PluginLog.Error("Penumbra has no collection assigned to Base");
+                        return false;
+                    }
+                    penumbraCollection = collection.Value.Id;
+                    PluginLog.Information(
+                        $"Plain omens added to the Penumbra collection {collection.Value.Name}");
+                }
                 var ec = PluginInterface
-                    .GetIpcSubscriber<string, Dictionary<string, string>, string, int, int>(
-                        "Penumbra.AddTemporaryModAll.V5")
-                    .InvokeFunc(PenumbraTag, new Dictionary<string, string>(redirects),
+                    .GetIpcSubscriber<string, Guid, Dictionary<string, string>, string, int, int>(
+                        "Penumbra.AddTemporaryMod.V5")
+                    .InvokeFunc(PenumbraTag, penumbraCollection,
+                        new Dictionary<string, string>(redirects),
                         string.Empty, PenumbraPriority);
                 // 0: success, 1: nothing changed
                 if (ec is 0 or 1) return true;
@@ -90,11 +109,13 @@ namespace ActionEffectRange.Drawing.Vfx
 
         private static void RemovePenumbraMod()
         {
+            if (penumbraCollection == Guid.Empty) return;
             try
             {
-                PluginInterface.GetIpcSubscriber<string, int, int>(
-                        "Penumbra.RemoveTemporaryModAll.V5")
-                    .InvokeFunc(PenumbraTag, PenumbraPriority);
+                PluginInterface.GetIpcSubscriber<string, Guid, int, int>(
+                        "Penumbra.RemoveTemporaryMod.V5")
+                    .InvokeFunc(PenumbraTag, penumbraCollection, PenumbraPriority);
+                penumbraCollection = Guid.Empty;
             }
             catch (Exception e)
             {
