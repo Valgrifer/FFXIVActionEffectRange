@@ -154,6 +154,14 @@ namespace ActionEffectRange.Drawing
             if (outward) sign = -sign;
             var half = Style.Thickness / 2f;
 
+            // Projected onto the terrain: strokes cannot be projected, so the outline
+            //  is a filled band (projected like the fill) along the inside of the border
+            if (Config.PictomancyProjection)
+            {
+                FillBandInsidePct(drawList, points, sign);
+                return;
+            }
+
             for (var i = 0; i < n; i++)
             {
                 var cur = points[i];
@@ -171,6 +179,50 @@ namespace ActionEffectRange.Drawing
                 drawList.PathLineTo(cur + dir * metres);
             }
             drawList.PathStroke(RingColour, PctStrokeFlags.Closed, Style.Thickness);
+        }
+
+        // Band of the outline width (pixels converted to metres at the shape) between
+        //  the polygon and the polygon moved inwards
+        private void FillBandInsidePct(PctDrawList drawList, List<Vector3> points, float sign)
+        {
+            var n = points.Count;
+            if (n < 3) return;
+            var centre = Vector3.Zero;
+            foreach (var p in points) centre += p;
+            centre /= n;
+            var width = OutlineWidthMetres(centre, Style.Thickness);
+            if (width <= 0) return;
+
+            var inner = new Vector3[n];
+            for (var i = 0; i < n; i++)
+            {
+                var cur = points[i];
+                var prev = points[(i - 1 + n) % n];
+                var next = points[(i + 1) % n];
+                var e1 = Vector2.Normalize(new(cur.X - prev.X, cur.Z - prev.Z));
+                var e2 = Vector2.Normalize(new(next.X - cur.X, next.Z - cur.Z));
+                var n1 = sign * new Vector2(-e1.Y, e1.X);
+                var n2 = sign * new Vector2(-e2.Y, e2.X);
+                var m = n1 + n2;
+                m = m.LengthSquared() < 1e-6f ? n1 : Vector2.Normalize(m);
+                var miter = 1 / MathF.Max(Vector2.Dot(m, n1), .25f);
+                inner[i] = cur + new Vector3(m.X, 0, m.Y) * width * miter;
+            }
+            for (var i = 0; i < n; i++)
+            {
+                var j = (i + 1) % n;
+                drawList.AddQuadFilled(points[i], points[j], inner[j], inner[i], RingColour);
+            }
+        }
+
+        // Outline thickness in metres at a point: pixels times the size of a pixel
+        //  along the less foreshortened horizontal axis
+        private static float OutlineWidthMetres(Vector3 point, float pixels)
+        {
+            var mx = MetresPerPixel(point, Vector3.UnitX);
+            var mz = MetresPerPixel(point, Vector3.UnitZ);
+            var m = mx > 0 && mz > 0 ? MathF.Min(mx, mz) : MathF.Max(mx, mz);
+            return MathF.Min(pixels * m, 2f);
         }
 
         // World length of one screen pixel at a point, along a direction

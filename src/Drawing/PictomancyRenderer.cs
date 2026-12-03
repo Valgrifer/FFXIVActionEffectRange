@@ -35,7 +35,8 @@ namespace ActionEffectRange.Drawing
                 {
                     EnableVfxRenderer = false,
                     MaxFans = 256,
-                    MaxTriangleVertices = 256 * 3,
+                    // Projected outlines are bands of quads (2 triangles per segment)
+                    MaxTriangleVertices = 8192 * 3,
                     MaxStrokeSegments = 64 * 1024,
                     MaxClipZones = 64,
                     MaxSpheres = 16,
