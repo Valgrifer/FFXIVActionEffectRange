@@ -34,13 +34,11 @@ namespace ActionEffectRange.Drawing.Workers
                 => data.ElapsedSeconds > Config.DrawDelay + data.Style.PersistSeconds);
         }
 
-        public void Draw(ImDrawListPtr drawList)
+        public IEnumerable<DrawData> VisibleDrawData()
         {
             foreach (var data in drawDataQueue)
-            {
-                if (data.ElapsedSeconds < Config.DrawDelay) continue;
-                    data.Draw(ImGui.GetWindowDrawList());
-            }
+                if (data.ElapsedSeconds >= Config.DrawDelay)
+                    yield return data;
         }
 
         public bool HasDataToDraw() => drawDataQueue.Count > 0;

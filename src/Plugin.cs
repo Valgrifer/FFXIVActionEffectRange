@@ -195,6 +195,7 @@ namespace ActionEffectRange
             registeredCommands.Clear();
             
             PluginInterface.UiBuilder.Draw -= EffectRangeDrawing.OnTick;
+            PictomancyRenderer.Shutdown();
 
             ClientState.Logout -= OnLogOut;
             ClientState.TerritoryChanged -= CheckTerritory;

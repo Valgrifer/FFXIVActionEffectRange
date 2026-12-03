@@ -31,6 +31,8 @@ namespace ActionEffectRange.Drawing
 
         public static void OnTick()
         {
+            PictomancyRenderer.Update();
+
             if (!Config.Enabled) return;
 
             if (!IsPlayerLoaded)
@@ -42,6 +44,14 @@ namespace ActionEffectRange.Drawing
             workers.ForEach(worker => worker.CleanupOld());
 
             if (!HasDataToDraw()) return;
+
+            var visible = new List<DrawData>();
+            workers.ForEach(worker => visible.AddRange(worker.VisibleDrawData()));
+            if (visible.Count == 0) return;
+
+            // Pictomancy draws only when there is something to draw
+            if (PictomancyRenderer.IsActive && PictomancyRenderer.TryDraw(visible))
+                return;
 
             ImGui.SetNextWindowSize(ImGui.GetMainViewport().Size);
             ImGuiHelpers.ForceNextWindowMainViewport();
@@ -57,7 +67,9 @@ namespace ActionEffectRange.Drawing
                 // compound shapes won't have ugly lines when filled
                 ImGui.GetWindowDrawList().Flags &= ~ImDrawListFlags.AntiAliasedFill;
 
-                workers.ForEach(worker => worker.Draw(ImGui.GetWindowDrawList()));
+                var drawList = ImGui.GetWindowDrawList();
+                foreach (var data in visible)
+                    data.Draw(drawList);
             }
             catch (Exception e)
             {

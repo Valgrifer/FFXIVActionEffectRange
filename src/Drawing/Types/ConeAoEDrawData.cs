@@ -1,4 +1,5 @@
 ﻿using Dalamud.Bindings.ImGui;
+using Pictomancy;
 using System.Collections.Generic;
 
 namespace ActionEffectRange.Drawing.Types
@@ -62,6 +63,29 @@ namespace ActionEffectRange.Drawing.Types
                 drawList.PathFillConvex(FillColour);
             drawList.PathClear();
             return points;
+        }
+
+        public override void DrawPct(PctDrawList drawList)
+        {
+            var halfAngle = CentralAngleCycles * MathF.PI;
+            // Pictomancy's angles go the other way round: its angle t points to
+            //  (-sin t, cos t) while ours points to (sin a, cos a)
+            if (Style.Filled)
+                drawList.AddFanFilled(Origin, 0, Radius,
+                    -Rotation - halfAngle, -Rotation + halfAngle, FillColour);
+            if (!Style.OuterRing) return;
+
+            var segments = Math.Max((int)(CentralAngleCycles * Config.NumSegments), 2);
+            if (CentralAngleCycles >= .999f)
+            {
+                StrokeInsidePct(drawList, ArcPoints(Origin, Radius,
+                    0, 2 * MathF.PI, segments, false));
+                return;
+            }
+            var polygon = new List<Vector3> { Origin };
+            polygon.AddRange(ArcPoints(Origin, Radius,
+                Rotation - halfAngle, Rotation + halfAngle, segments, true));
+            StrokeInsidePct(drawList, polygon);
         }
 
         public override void Draw(ImDrawListPtr drawList)

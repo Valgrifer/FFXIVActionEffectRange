@@ -1,4 +1,5 @@
 ﻿using Dalamud.Bindings.ImGui;
+using Pictomancy;
 using System.Collections.Generic;
 
 namespace ActionEffectRange.Drawing
@@ -22,6 +23,9 @@ namespace ActionEffectRange.Drawing
 
 
         public abstract void Draw(ImDrawListPtr drawList);
+
+        // Same shape drawn in world space with the Pictomancy renderer
+        public abstract void DrawPct(PctDrawList drawList);
 
 
         protected static float CalcRotation(Vector3 origin, Vector3 target)
@@ -93,6 +97,91 @@ namespace ActionEffectRange.Drawing
                 drawList.AddQuadFilled(p1s, p2s, p3s, p4s, FillColour);
             if (Style.OuterRing)
                 StrokeInside(drawList, [p1s, p2s, p3s, p4s]);
+        }
+
+        protected void DrawRectPct(PctDrawList drawList, float width,
+            Vector3 nearEndWorldPos, Vector3 farEndWorldPos, Vector3 direction)
+        {
+            var (p1, p2, p3, p4) = CalcRectCornersWorldPos(
+                nearEndWorldPos, farEndWorldPos, direction, width / 2);
+            if (Style.Filled)
+                drawList.AddQuadFilled(p1, p2, p3, p4, FillColour);
+            if (Style.OuterRing)
+                StrokeInsidePct(drawList, [p1, p2, p3, p4]);
+        }
+
+        // Points on a horizontal arc, angles as in the rest of the plugin
+        //  (0 = +Z, i.e. (sin a, cos a))
+        protected static List<Vector3> ArcPoints(Vector3 centre, float radius,
+            float startAngle, float endAngle, int segments, bool includeEnd)
+        {
+            segments = Math.Max(segments, 1);
+            var points = new List<Vector3>(segments + 1);
+            var step = (endAngle - startAngle) / segments;
+            var count = includeEnd ? segments + 1 : segments;
+            for (var i = 0; i < count; i++)
+            {
+                var a = startAngle + i * step;
+                points.Add(new(centre.X + radius * MathF.Sin(a), centre.Y,
+                    centre.Z + radius * MathF.Cos(a)));
+            }
+            return points;
+        }
+
+        // Pictomancy counterpart of StrokeInside: the polygon is horizontal (world
+        //  XZ plane) and the outline thickness is in pixels, so each point is moved
+        //  inwards by half the thickness converted to metres at that point.
+        protected void StrokeInsidePct(PctDrawList drawList,
+            IReadOnlyList<Vector3> polygon, bool outward = false)
+        {
+            var points = new List<Vector3>(polygon.Count);
+            foreach (var p in polygon)
+                if (points.Count == 0 || Vector3.DistanceSquared(points[^1], p) > 1e-6f)
+                    points.Add(p);
+            if (points.Count > 1 && Vector3.DistanceSquared(points[0], points[^1]) <= 1e-6f)
+                points.RemoveAt(points.Count - 1);
+            var n = points.Count;
+            if (n < 2) return;
+
+            var area = 0f;
+            for (var i = 0; i < n; i++)
+            {
+                var a = points[i];
+                var b = points[(i + 1) % n];
+                area += a.X * b.Z - b.X * a.Z;
+            }
+            var sign = area >= 0 ? 1f : -1f;
+            if (outward) sign = -sign;
+            var half = Style.Thickness / 2f;
+
+            for (var i = 0; i < n; i++)
+            {
+                var cur = points[i];
+                var prev = points[(i - 1 + n) % n];
+                var next = points[(i + 1) % n];
+                var e1 = Vector2.Normalize(new(cur.X - prev.X, cur.Z - prev.Z));
+                var e2 = Vector2.Normalize(new(next.X - cur.X, next.Z - cur.Z));
+                var n1 = sign * new Vector2(-e1.Y, e1.X);
+                var n2 = sign * new Vector2(-e2.Y, e2.X);
+                var m = n1 + n2;
+                m = m.LengthSquared() < 1e-6f ? n1 : Vector2.Normalize(m);
+                var miter = 1 / MathF.Max(Vector2.Dot(m, n1), .25f);
+                var dir = new Vector3(m.X, 0, m.Y);
+                var metres = MathF.Min(half * miter * MetresPerPixel(cur, dir), 1f);
+                drawList.PathLineTo(cur + dir * metres);
+            }
+            drawList.PathStroke(RingColour, PctStrokeFlags.Closed, Style.Thickness);
+        }
+
+        // World length of one screen pixel at a point, along a direction
+        private static float MetresPerPixel(Vector3 point, Vector3 direction)
+        {
+            const float step = .1f;
+            Projection.WorldToScreen(point, out var s0, out var r0);
+            Projection.WorldToScreen(point + direction * step, out var s1, out var r1);
+            if (r0.Z <= 0 || r1.Z <= 0) return 0;
+            var pixels = Vector2.Distance(s0, s1);
+            return pixels < 1e-3f ? 0 : step / pixels;
         }
 
         // Stroke a closed polygon (screen space) with the outline lying entirely

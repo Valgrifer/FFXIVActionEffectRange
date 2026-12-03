@@ -1,4 +1,5 @@
 ﻿using Dalamud.Bindings.ImGui;
+using Pictomancy;
 
 namespace ActionEffectRange.Drawing.Types
 {
@@ -15,6 +16,23 @@ namespace ActionEffectRange.Drawing.Types
             Centre = centre;
             Radius = baseEffectRange + xAxisModifier;
             InnerRadius = innerRadius;
+        }
+
+        public override void DrawPct(PctDrawList drawList)
+        {
+            if (Config.LargeDrawOpt == 1 && Radius >= Config.LargeThreshold)
+                return;  // no draw large
+            if (Style.Filled
+                && (Config.LargeDrawOpt == 0 || Radius < Config.LargeThreshold))
+                drawList.AddFanFilled(Centre, InnerRadius, Radius,
+                    0, 2 * MathF.PI, FillColour);
+            if (Style.OuterRing)
+            {
+                StrokeInsidePct(drawList, ArcPoints(Centre, Radius,
+                    0, 2 * MathF.PI, Config.NumSegments, false));
+                StrokeInsidePct(drawList, ArcPoints(Centre, InnerRadius,
+                    0, 2 * MathF.PI, Config.NumSegments, false), outward: true);
+            }
         }
 
         public override void Draw(ImDrawListPtr drawList)

@@ -5,6 +5,7 @@
     <Version>2.1.0.0</Version>
     <Description>A FFXIV Dalamud plugin that provides a visual cue on the effect range of the AoE action just used.</Description>
     <PackageProjectUrl>https://github.com/Valgrifer/FFXIVActionEffectRange</PackageProjectUrl>
+    <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
     <Configurations>Debug;Release;TestRelease</Configurations>
     <Platforms>x64</Platforms>
     <Nullable>enable</Nullable>
@@ -14,6 +15,8 @@
 
   <ItemGroup>
     <PackageReference Include="KamiToolKit" Version="3.0.12" GeneratePathProperty="true" />
+    <!-- Optional DirectX renderer (Config.UsePictomancy); AGPL-3.0 -->
+    <PackageReference Include="Pictomancy" Version="1.0.10" />
   </ItemGroup>
 
   <!-- KamiToolKit loads its textures (colour picker...) from <plugin dir>/Assets -->

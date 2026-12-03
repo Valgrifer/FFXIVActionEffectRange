@@ -43,6 +43,9 @@ namespace ActionEffectRange
 
         public int NumSegments = 100;   // smoothness
 
+        // Draw with the Pictomancy DirectX renderer instead of ImGui
+        public bool UsePictomancy = false;
+
         public float DrawDelay = .4f;
         public float PersistSeconds = 1;
 

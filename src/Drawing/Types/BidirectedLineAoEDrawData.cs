@@ -1,4 +1,5 @@
 ﻿using Dalamud.Bindings.ImGui;
+using Pictomancy;
 
 namespace ActionEffectRange.Drawing.Types
 {
@@ -19,5 +20,8 @@ namespace ActionEffectRange.Drawing.Types
 
         public override void Draw(ImDrawListPtr drawList)
           => DrawRect(drawList, Width, End2, End, Direction);
+
+        public override void DrawPct(PctDrawList drawList)
+          => DrawRectPct(drawList, Width, End2, End, Direction);
     }
 }

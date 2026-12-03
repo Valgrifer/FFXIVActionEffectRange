@@ -175,6 +175,13 @@ namespace ActionEffectRange.UI
                     n => Tooltip(n, "E.g. with 15, Medica and Medica II are affected, but not Cure III.")),
                 RowRatios)
             .Spacer(CategorySpacing)
+            .CategoryLabel("Rendering")
+            .Checkbox("Use Pictomancy library", Config.UsePictomancy,
+                v => Set(() => Config.UsePictomancy = v),
+                n => Tooltip(n, "Draw with the Pictomancy DirectX renderer instead of ImGui:\n" +
+                    "shapes are drawn in the 3D world and hidden behind the game UI.\n" +
+                    "If it fails to start, the default renderer is used (see the log)."))
+            .Spacer(CategorySpacing)
             .CategoryLabel("Debug")
             .Checkbox("Log debug info to the Dalamud log", Config.LogDebug,
                 v => Set(() => Config.LogDebug = v));

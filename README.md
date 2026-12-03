@@ -46,6 +46,15 @@ Open the configuration window with `/actioneffectrange` or `/aer`.
    So any help is welcome and appreciated!
 
 
+## Pictomancy renderer
+
+The option *General > Rendering > Use Pictomancy library* draws the effect ranges with
+[Pictomancy](https://github.com/sourpuh/ffxiv_pictomancy) (by sourpuh), a DirectX
+renderer for 3D world overlays, instead of ImGui: shapes are drawn in the world and
+hidden behind the game UI. If it fails to start or to draw, the plugin logs the error
+and falls back to the default renderer.
+
+
 ## Known Issues
 
 - Dancer's "Curing Waltz" (PvE #16015, PvP #29429): Not showing effect range for additional effect (AoE heal around partner)
@@ -71,3 +80,10 @@ Publishing a GitHub release with a version tag (e.g. `v2.2.0.0`) runs the
 [Release workflow](.github/workflows/release.yml): it builds the plugin with that
 version, attaches `latest.zip` to the release and updates `repo.json` on the
 default branch. A pre-release only updates the testing version.
+
+
+## License
+
+This project is licensed under the GNU Affero General Public License v3.0 or later
+(see [LICENSE](LICENSE)). It uses [Pictomancy](https://github.com/sourpuh/ffxiv_pictomancy),
+also licensed under the AGPL-3.0, and [KamiToolKit](https://github.com/MidoriKami/KamiToolKit).

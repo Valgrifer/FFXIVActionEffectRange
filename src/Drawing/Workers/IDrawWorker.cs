@@ -1,5 +1,6 @@
 ﻿using ActionEffectRange.Actions.EffectRange;
 using Dalamud.Bindings.ImGui;
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace ActionEffectRange.Drawing.Workers
@@ -15,6 +16,7 @@ namespace ActionEffectRange.Drawing.Workers
             Vector3 originPos, Vector3 targetPos, float rotation);
         public void CleanupOld();
         public bool HasDataToDraw();
-        public void Draw(ImDrawListPtr drawList);
+        // Drawings to show this frame
+        public IEnumerable<DrawData> VisibleDrawData();
     }
 }
