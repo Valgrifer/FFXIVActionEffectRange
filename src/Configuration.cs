@@ -47,6 +47,9 @@ namespace ActionEffectRange
         public bool UsePictomancy = false;
         public bool PictomancyHideUnderUi = true;   // mask the drawings under the game UI
         public int PictomancyMaxAlpha = 255;        // max opacity of all drawings (0-255)
+        public bool PictomancyOcclusion = false;    // hidden behind characters and scenery
+        public float PictomancyOccludedAlpha = 0f;  // opacity of the hidden parts
+        public float PictomancyOcclusionTolerance = .5f;    // metres, for uneven ground
 
         public float DrawDelay = .4f;
         public float PersistSeconds = 1;

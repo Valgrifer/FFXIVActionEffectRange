@@ -63,6 +63,15 @@ namespace ActionEffectRange.Drawing
                     UIMask = Config.PictomancyHideUnderUi
                         ? UIMask.BackbufferAlpha : UIMask.None,
                     MaxAlpha = (byte)Math.Clamp(Config.PictomancyMaxAlpha, 0, 255),
+                    // Occlusion by the scene depth (characters, scenery); by default
+                    //  (OccludedAlpha = 1) shapes are drawn over everything
+                    DefaultParams = Config.PictomancyOcclusion
+                        ? new PctDxParams
+                        {
+                            OccludedAlpha = Math.Clamp(Config.PictomancyOccludedAlpha, 0, 1),
+                            OcclusionTolerance = MathF.Max(0, Config.PictomancyOcclusionTolerance),
+                        }
+                        : new PctDxParams(),
                 });
                 // null: nothing should be drawn now (cutscene, screen fade...)
                 if (drawList == null) return true;

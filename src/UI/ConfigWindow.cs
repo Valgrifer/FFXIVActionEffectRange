@@ -192,6 +192,21 @@ namespace ActionEffectRange.UI
                     v => Set(() => Config.PictomancyMaxAlpha = (int)v),
                     n => Tooltip(n.Slider, "Pictomancy only. Maximum opacity of all drawings (0-255).")),
                 RowRatios)
+            .Checkbox("Draw under characters and scenery", Config.PictomancyOcclusion,
+                v => Set(() => Config.PictomancyOcclusion = v),
+                n => Tooltip(n, "Pictomancy only. Parts of the drawings behind characters,\n" +
+                    "walls or other scenery are hidden (or faded)."))
+            .Row("Opacity when hidden", r => r.SliderInput(
+                    Config.PictomancyOccludedAlpha, 0, 1, .05f, 2,
+                    v => Set(() => Config.PictomancyOccludedAlpha = v),
+                    n => Tooltip(n.Slider, "0: hidden parts are invisible; 1: fully visible.")),
+                RowRatios)
+            .Row("Ground tolerance (m)", r => r.SliderInput(
+                    Config.PictomancyOcclusionTolerance, 0, 3, .1f, 1,
+                    v => Set(() => Config.PictomancyOcclusionTolerance = v),
+                    n => Tooltip(n.Slider, "Drawings are flat: parts at most this far below\n" +
+                        "uneven ground are still drawn.")),
+                RowRatios)
             .Spacer(CategorySpacing)
             .CategoryLabel("Debug")
             .Checkbox("Log debug info to the Dalamud log", Config.LogDebug,
