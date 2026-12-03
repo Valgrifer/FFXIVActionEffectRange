@@ -54,17 +54,9 @@ namespace ActionEffectRange.Drawing.Workers
             var isBeneficial = effectRangeData.Harmfulness.HasFlag(ActionHarmfulness.Beneficial);
 
             // A custom action style replaces the harmful/beneficial colours: drawn once
-            if (ActionData.TryGetActionStyle(effectRangeData.ActionId, out var custom)
-                && custom != null)
-            {
-                if (isHarmful && Config.DrawHarmful || isBeneficial && Config.DrawBeneficial)
-                    Enqueue(effectRangeData,
-                        ImGui.ColorConvertFloat4ToU32(custom.Colour),
-                        ImGui.ColorConvertFloat4ToU32(new(custom.Colour.X,
-                            custom.Colour.Y, custom.Colour.Z, custom.FillAlpha)),
-                        originPos, targetPos, rotation, DrawStyle.From(custom));
+            if (TryEnqueueCustom(effectRangeData, originPos, targetPos, rotation,
+                isHarmful && Config.DrawHarmful || isBeneficial && Config.DrawBeneficial))
                 return;
-            }
 
             var style = DrawStyle.Global;
             if (isHarmful && Config.DrawHarmful)
@@ -80,22 +72,32 @@ namespace ActionEffectRange.Drawing.Workers
         public void QueueTestDrawing(EffectRangeData effectRangeData,
             Vector3 originPos, Vector3 targetPos, float rotation)
         {
-            if (ActionData.TryGetActionStyle(effectRangeData.ActionId, out var custom)
-                && custom != null)
-            {
-                Enqueue(effectRangeData,
-                    ImGui.ColorConvertFloat4ToU32(custom.Colour),
-                    ImGui.ColorConvertFloat4ToU32(new(custom.Colour.X,
-                        custom.Colour.Y, custom.Colour.Z, custom.FillAlpha)),
-                    originPos, targetPos, rotation, DrawStyle.From(custom));
+            if (TryEnqueueCustom(effectRangeData, originPos, targetPos, rotation, true))
                 return;
-            }
             var beneficial = effectRangeData.Harmfulness == ActionHarmfulness.Beneficial;
             Enqueue(effectRangeData,
                 beneficial ? beneficialRingColour : harmfulRingColour,
                 beneficial ? beneficialFillColour : harmfulFillColour,
                 originPos, targetPos, rotation, DrawStyle.Global);
         }
+
+        // With the action's custom style if it has one (drawn only if draw is true);
+        //  false if it has none
+        private bool TryEnqueueCustom(EffectRangeData effectRangeData,
+            Vector3 originPos, Vector3 targetPos, float rotation, bool draw)
+        {
+            if (!ActionData.TryGetActionStyle(effectRangeData.ActionId, out var custom)
+                || custom == null) return false;
+            if (draw)
+                Enqueue(effectRangeData, ImGui.ColorConvertFloat4ToU32(custom.Colour),
+                    FillColour(custom.Colour, custom.FillAlpha),
+                    originPos, targetPos, rotation, DrawStyle.From(custom));
+            return true;
+        }
+
+        // Colour with the fill opacity as alpha
+        internal static uint FillColour(Vector4 colour, float alpha)
+            => ImGui.ColorConvertFloat4ToU32(new(colour.X, colour.Y, colour.Z, alpha));
 
         private void Enqueue(EffectRangeData effectRangeData, uint ringColour,
             uint fillColour, Vector3 originPos, Vector3 targetPos, float rotation,
@@ -110,14 +112,10 @@ namespace ActionEffectRange.Drawing.Workers
         {
             beneficialRingColour = ImGui.ColorConvertFloat4ToU32(
                 Config.BeneficialColour);
-            beneficialFillColour = ImGui.ColorConvertFloat4ToU32(new(
-                Config.BeneficialColour.X, Config.BeneficialColour.Y,
-                Config.BeneficialColour.Z, Config.FillAlpha));
+            beneficialFillColour = FillColour(Config.BeneficialColour, Config.FillAlpha);
             harmfulRingColour = ImGui.ColorConvertFloat4ToU32(
                 Config.HarmfulColour);
-            harmfulFillColour = ImGui.ColorConvertFloat4ToU32(new(
-                Config.HarmfulColour.X, Config.HarmfulColour.Y,
-                Config.HarmfulColour.Z, Config.FillAlpha));
+            harmfulFillColour = FillColour(Config.HarmfulColour, Config.FillAlpha);
         }
 
         public void Reset() => Clear();

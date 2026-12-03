@@ -28,11 +28,8 @@ namespace ActionEffectRange.Drawing.Workers
         {
             castingRingColour = ImGui.ColorConvertFloat4ToU32(
                 Config.DrawWhenCastingColour);
-            castingFillColour = ImGui.ColorConvertFloat4ToU32(new(
-                Config.DrawWhenCastingColour.X,
-                Config.DrawWhenCastingColour.Y,
-                Config.DrawWhenCastingColour.Z,
-                Config.DrawWhenCastingColour.W * Config.FillAlpha));
+            castingFillColour = DrawWorker.FillColour(Config.DrawWhenCastingColour,
+                Config.DrawWhenCastingColour.W * Config.FillAlpha);
         }
 
         public void Clear()
