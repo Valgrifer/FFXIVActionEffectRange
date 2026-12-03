@@ -10,8 +10,6 @@ namespace ActionEffectRange.Helpers
 
         public static ushort CurrentSeq
             => Mgr != null ? Mgr->LastUsedActionSequence : (ushort)0;
-        public static ushort LastRecievedSeq
-            => Mgr != null ? Mgr->LastHandledActionSequence : (ushort)0;
 
         public static bool IsCasting
             => Mgr != null && Mgr->CastActionType != 0;

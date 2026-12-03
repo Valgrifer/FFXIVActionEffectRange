@@ -107,16 +107,6 @@ namespace ActionEffectRange.Actions.Data
         public static IEnumerable<BlacklistedActionDataItem> GetCustomisedActionBlacklistCopy()
             => actionBlacklist.CopyCustomised();
 
-        public static bool AddToAoETypeList(
-            uint actionId, byte castType, ActionHarmfulness harmfulness)
-            => aoeTypeOverridingList.Add(new(actionId, castType, harmfulness));
-
-        public static bool RemoveFromAoETypeList(uint actionId)
-            => aoeTypeOverridingList.Remove(actionId);
-
-        public static IEnumerable<AoETypeDataItem> GetCustomisedAoETypeListCopy()
-            => aoeTypeOverridingList.CopyCustomised();
-
         public static bool AddToConeAoEAngleList(
             uint actionId, float centralAngleCycles, float rotationOffset)
             => coneAoeOverridingList.Add(new(actionId, centralAngleCycles, rotationOffset));
@@ -178,18 +168,6 @@ namespace ActionEffectRange.Actions.Data
 
         public static bool ShouldNotUseCachedSeq(uint actionId)
             => NoCachedSeqActions.Set.Contains(actionId);
-
-        //public static bool TryGetDirectlyMapped(uint actionId,
-        //    out ImmutableArray<uint> mappedActionIds)
-        //    => DirectMap.Dictionary.TryGetValue(actionId, out mappedActionIds);
-
-        //public static bool TryGetMappedPetActionIds(uint actionId, 
-        //    out ImmutableHashSet<uint>? petActionIds)
-        //    => PetActionMap.Dictionary.TryGetValue(actionId, out petActionIds);
-
-        //public static bool TryGetMappedPetlikeActionIds(uint actionId, 
-        //    out ImmutableHashSet<uint>? petlikeActionIds)
-        //    => PetActionMap.Dictionary.TryGetValue(actionId, out petlikeActionIds);
 
         public static bool TryGetActionWithAdditionalEffects(uint actionId,
             out ImmutableArray<uint> additionalActionIds)
