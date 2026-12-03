@@ -164,6 +164,7 @@ namespace ActionEffectRange.UI
             coneListNode = null;
             advancedTab = null;
             modeCombo = null;
+            fallbackCombo = null;
             dxOptions.Clear();
             overlayOptions.Clear();
             projectionOptions.Clear();
