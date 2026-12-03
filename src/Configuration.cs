@@ -56,7 +56,6 @@ namespace ActionEffectRange
         public float PictomancyProjectionHeight = 3f;   // metres above and below the shape
         // Game markers mode
         public bool GameVfxPlain = true;        // omens without intro animation, in greys
-        public float GameVfxIntensity = 1f;     // omen colour alpha (above 1 is brighter)
 
         // Old (version 2): replaced by PictomancyMode.Projection
         public bool PictomancyProjection = false;

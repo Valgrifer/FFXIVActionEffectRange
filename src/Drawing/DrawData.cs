@@ -37,13 +37,15 @@ namespace ActionEffectRange.Drawing
         private readonly uint vfxId = ++nextVfxId;
         protected string VfxId(int part = 0) => $"aer{vfxId}.{part}";
 
-        // Omen colour: the outline colour, its alpha set by the VFX intensity option
+        // Omen colour: the outline colour with the fill opacity, converted to
+        //  the VFX alpha scale (as Pictomancy does: about x3.2, above 1 is brighter)
         protected Vector4 VfxColour
         {
             get
             {
                 var c = ImGui.ColorConvertU32ToFloat4(RingColour);
-                c.W = MathF.Max(0, Config.GameVfxIntensity);
+                c.W = ImGui.ColorConvertU32ToFloat4(FillColour).W;
+                c.W = c.W <= .31372549f ? c.W * 3.1875f : 1 + (c.W - .31372549f) * 1.96f;
                 return c;
             }
         }

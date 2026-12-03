@@ -297,15 +297,14 @@ namespace ActionEffectRange.UI
                 v => Set(() => Config.GameVfxPlain = v),
                 n => { Option(markerOptions, n); PictomancyControl(n); Tooltip(n, "The game draws its own AoE markers in the 3D scene\n" +
                     "(also shown correctly in VR). Only some cone angles and\n" +
-                    "donut sizes exist: the others are drawn as an overlay.\n" +
-                    "Markers take the outline colour; fill and outline options do not apply.\n\n" +
+                    "donut sizes exist: the others are drawn as an overlay.\n\n" +
                     "Plain: copies made from your game files, shown at once in\n" +
                     "their final state and in greys. Off: the game's orange markers."); })
-            .Row("Marker intensity", r => r.SliderInput(
-                    Config.GameVfxIntensity, .1f, 3, .1f, 1,
-                    v => Set(() => Config.GameVfxIntensity = v),
-                    n => { PictomancyControl(n); Tooltip(n.Slider, "Opacity of the game markers; above 1 they get brighter."); }),
-                RowRatios, n => Option(markerOptions, n));
+            .TextWrapped("Not used in this mode: Fill, Draw outline, Outline thickness and\n" +
+                "Smoothness (Style and Action styles). The markers take the colour\n" +
+                "and the fill opacity. Shapes without a game marker are still drawn\n" +
+                "as an overlay, with all the options.", 4,
+                n => Option(markerOptions, n));
 
         private void BuildStyleTab(NodeBuilder b) => b
             .CategoryLabel("Colours")
