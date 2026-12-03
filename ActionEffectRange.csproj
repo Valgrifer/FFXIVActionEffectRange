@@ -15,9 +15,22 @@
 
   <ItemGroup>
     <PackageReference Include="KamiToolKit" Version="3.0.12" GeneratePathProperty="true" />
-    <!-- Optional DirectX renderer (Config.UsePictomancy); AGPL-3.0 -->
-    <PackageReference Include="Pictomancy" Version="1.0.10" />
   </ItemGroup>
+
+  <!-- Optional DirectX renderer (Config.UsePictomancy), AGPL-3.0. Built from source
+       in lib/Pictomancy: the NuGet package targets KamiToolKit 1.x -->
+  <ItemGroup>
+    <Compile Remove="lib/**" />
+    <None Remove="lib/**" />
+    <ProjectReference Include="lib/Pictomancy/Pictomancy.csproj" Private="true" />
+  </ItemGroup>
+
+  <!-- Copying Pictomancy (Private) would otherwise also copy the indirect dependencies
+       of its Dalamud references (TerraFX, Dalamud.Common...), which Dalamud provides.
+       Package dependencies (SharpDX, KamiToolKit) are still copied. -->
+  <PropertyGroup>
+    <_FindDependencies>false</_FindDependencies>
+  </PropertyGroup>
 
   <!-- KamiToolKit loads its textures (colour picker...) from <plugin dir>/Assets -->
   <ItemGroup>

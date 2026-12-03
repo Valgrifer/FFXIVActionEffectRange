@@ -54,6 +54,9 @@ renderer for 3D world overlays, instead of ImGui: shapes are drawn in the world 
 hidden behind the game UI. If it fails to start or to draw, the plugin logs the error
 and falls back to the default renderer.
 
+Pictomancy is built from source in [lib/Pictomancy](lib/Pictomancy) (adapted to
+KamiToolKit 3, see its README).
+
 
 ## Known Issues
 

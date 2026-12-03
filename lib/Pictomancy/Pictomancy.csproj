@@ -1,0 +1,31 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <!-- Pictomancy 1.0.10 (https://github.com/sourpuh/ffxiv_pictomancy, commit 70611d1),
+       built from source against KamiToolKit 3 (see README.md in this folder) -->
+  <PropertyGroup>
+    <Authors>sourpuh</Authors>
+    <Version>1.0.10</Version>
+    <Description>A library for drawing 3D overlays in Dalamud plugins</Description>
+    <PackageProjectUrl>https://github.com/sourpuh/ffxiv_pictomancy</PackageProjectUrl>
+    <Platforms>x64</Platforms>
+    <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <Use_DalamudPackager>false</Use_DalamudPackager>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <!-- Upstream code warnings, not ours to fix -->
+    <NoWarn>$(NoWarn);CA1416;CS0168;CS8601;CS8603;CS8604;CS8618;CS8625</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SharpDX.Mathematics" Version="4.2.0" />
+    <PackageReference Include="SharpDX.D3DCompiler" Version="4.2.0" />
+    <PackageReference Include="SharpDX.Direct3D11" Version="4.2.0" />
+    <PackageReference Include="SharpDX.Direct2D1" Version="4.2.0" />
+    <PackageReference Include="KamiToolKit" Version="3.0.12" />
+  </ItemGroup>
+</Project>

@@ -20,19 +20,6 @@
         "resolved": "3.0.12",
         "contentHash": "C6ECTq8JaBmiB47HmBVOiQIGVG6Owaq+njuHmmwaYzer4qhV2D8IMxI0vSv/p3sHWI7H2bs2ftwMQJZlA8ugKg=="
       },
-      "Pictomancy": {
-        "type": "Direct",
-        "requested": "[1.0.10, )",
-        "resolved": "1.0.10",
-        "contentHash": "xHRbKtdyT15T58oZH4QSHdsnjlRMc3Vi4DbrnnIWeeZfDX3yyBu0CiVYUR37ALIGcOd1sl0bpX/9GpLl+PEMTg==",
-        "dependencies": {
-          "KamiToolKit": "1.1.2",
-          "SharpDX.D3DCompiler": "4.2.0",
-          "SharpDX.Direct2D1": "4.2.0",
-          "SharpDX.Direct3D11": "4.2.0",
-          "SharpDX.Mathematics": "4.2.0"
-        }
-      },
       "Microsoft.NETCore.Platforms": {
         "type": "Transitive",
         "resolved": "1.1.0",
@@ -99,6 +86,16 @@
         "dependencies": {
           "NETStandard.Library": "1.6.1",
           "SharpDX": "4.2.0"
+        }
+      },
+      "pictomancy": {
+        "type": "Project",
+        "dependencies": {
+          "KamiToolKit": "[3.0.12, )",
+          "SharpDX.D3DCompiler": "[4.2.0, )",
+          "SharpDX.Direct2D1": "[4.2.0, )",
+          "SharpDX.Direct3D11": "[4.2.0, )",
+          "SharpDX.Mathematics": "[4.2.0, )"
         }
       }
     }
