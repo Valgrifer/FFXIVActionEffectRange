@@ -14,6 +14,11 @@ namespace ActionEffectRange
             => DataManager.GetExcelSheet<Sheets.TerritoryType>()
                 .GetRowOrDefault(ClientState.TerritoryType)?.IsPvpZone ?? false;
 
+        // Monotonic time in seconds, cheaper than DateTime.Now (no time zone)
+        public static double Now
+            => System.Diagnostics.Stopwatch.GetTimestamp()
+                / (double)System.Diagnostics.Stopwatch.Frequency;
+
         // GameObjectId used by the game for "no target"
         public const ulong InvalidGameObjectId = 0xE0000000;
 

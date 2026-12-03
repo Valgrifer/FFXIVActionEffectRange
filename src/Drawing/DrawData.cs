@@ -18,9 +18,8 @@ namespace ActionEffectRange.Drawing
         }
 
 
-        private readonly DateTime createTime = DateTime.Now;
-        public float ElapsedSeconds 
-            => (float)(DateTime.Now - createTime).TotalSeconds;
+        private readonly double createTime = Game.Now;
+        public float ElapsedSeconds => (float)(Game.Now - createTime);
 
 
         public abstract void Draw(ImDrawListPtr drawList);

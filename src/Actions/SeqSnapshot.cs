@@ -12,9 +12,8 @@ namespace ActionEffectRange.Actions
         public readonly uint PetObjectId;
         public readonly Vector3 PetPosition;
         public readonly float PetRotation;
-        public readonly DateTime CreatedTime = DateTime.Now;
-        public double ElapsedSeconds 
-            => (DateTime.Now - CreatedTime).TotalSeconds;
+        private readonly double createdTime = Game.Now;
+        public double ElapsedSeconds => Game.Now - createdTime;
         public bool HadValidTarget => IsValidGameObjectId(TargetObjectId);
         public bool WasPetPresent => PetObjectId != 0
             && PetObjectId != InvalidGameObjectId;
