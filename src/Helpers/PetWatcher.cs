@@ -12,6 +12,8 @@ namespace ActionEffectRange.Helpers
         private static readonly ExcelSheet<Sheets.Pet> petSheet
             = DataManager.GetExcelSheet<Sheets.Pet>();
 
+        public static uint CurrentClassJobId => LocalPlayer?.ClassJob.RowId ?? 0;
+
         public static bool HasPetPresent => BuddyList.PetBuddy != null;
 
         public static IGameObject? GetPet()
@@ -47,21 +49,12 @@ namespace ActionEffectRange.Helpers
         public static bool IsCurrentPetNamelessOrBunshin()
             => IsNamelessPetOrBunshin(GetPetType());
 
-        // Can't find out how to reliably check from pets so just check the job
-        public static bool IsCurrentPetACNPet()
-            => !IsCurrentPetNamelessOrBunshin() 
-            && ClassJobWatcher.IsCurrentClassJobACNRelated();
-
-        public static bool IsCurrentPetNonACNNamedPet()
-            => !IsCurrentPetNamelessOrBunshin()
-            && !ClassJobWatcher.IsCurrentClassJobACNRelated();
-
         // Group of the current named pet; None for nameless pets (ground placed
         //  objects, handled by the ground-targeted option) and NIN's bunshin
         public static PetGroup GetCurrentPetGroup()
         {
             if (!HasPetPresent || IsCurrentPetNamelessOrBunshin()) return PetGroup.None;
-            return ClassJobWatcher.CurrentClassJobId switch
+            return CurrentClassJobId switch
             {
                 26 or 27 => PetGroup.AcnSmn,    // ACN, SMN
                 28 => PetGroup.Sch,
@@ -71,9 +64,6 @@ namespace ActionEffectRange.Helpers
                 _ => PetGroup.Other,
             };
         }
-
-        public static bool IsCurrentPet(uint objectId)
-            => GetPetObjectId() == objectId;
 
     }
 }

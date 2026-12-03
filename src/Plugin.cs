@@ -215,7 +215,6 @@ namespace ActionEffectRange
             PluginInterface.UiBuilder.OpenMainUi -= OnOpenConfigUi;
 
             ActionWatcher.Dispose();
-            ClassJobWatcher.Dispose();
 
             if (ThreadSafety.IsMainThread)
             {

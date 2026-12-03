@@ -583,7 +583,7 @@ namespace ActionEffectRange.Actions
             ReceiveActionEffectHook?.Enable();
 
             ClientState.TerritoryChanged += OnTerritoryChangedClearCache;
-            ClassJobWatcher.ClassJobChanged += OnClassJobChangedClearCache;
+            ClientState.ClassJobChanged += OnClassJobChangedClearCache;
         }
 
         public static void Disable()
@@ -593,7 +593,7 @@ namespace ActionEffectRange.Actions
             ReceiveActionEffectHook?.Disable();
 
             ClientState.TerritoryChanged -= OnTerritoryChangedClearCache;
-            ClassJobWatcher.ClassJobChanged -= OnClassJobChangedClearCache;
+            ClientState.ClassJobChanged -= OnClassJobChangedClearCache;
         }
 
         public static void Dispose()
