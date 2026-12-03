@@ -207,6 +207,15 @@ namespace ActionEffectRange.UI
                     n => Tooltip(n.Slider, "Drawings are flat: parts at most this far below\n" +
                         "uneven ground are still drawn.")),
                 RowRatios)
+            .Checkbox("Project onto the terrain", Config.PictomancyProjection,
+                v => Set(() => Config.PictomancyProjection = v),
+                n => Tooltip(n, "Pictomancy only. Fills follow the ground and scenery\n" +
+                    "and are not drawn over characters. Outlines stay flat."))
+            .Row("Projection height (m)", r => r.SliderInput(
+                    Config.PictomancyProjectionHeight, .5f, 10, .5f, 1,
+                    v => Set(() => Config.PictomancyProjectionHeight = v),
+                    n => Tooltip(n.Slider, "Terrain this far above or below the shape is covered.")),
+                RowRatios)
             .Spacer(CategorySpacing)
             .CategoryLabel("Debug")
             .Checkbox("Log debug info to the Dalamud log", Config.LogDebug,

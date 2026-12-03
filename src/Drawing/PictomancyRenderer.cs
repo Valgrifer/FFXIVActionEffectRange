@@ -65,13 +65,7 @@ namespace ActionEffectRange.Drawing
                     MaxAlpha = (byte)Math.Clamp(Config.PictomancyMaxAlpha, 0, 255),
                     // Occlusion by the scene depth (characters, scenery); by default
                     //  (OccludedAlpha = 1) shapes are drawn over everything
-                    DefaultParams = Config.PictomancyOcclusion
-                        ? new PctDxParams
-                        {
-                            OccludedAlpha = Math.Clamp(Config.PictomancyOccludedAlpha, 0, 1),
-                            OcclusionTolerance = MathF.Max(0, Config.PictomancyOcclusionTolerance),
-                        }
-                        : new PctDxParams(),
+                    DefaultParams = DrawParams(),
                 });
                 // null: nothing should be drawn now (cutscene, screen fade...)
                 if (drawList == null) return true;
@@ -84,6 +78,22 @@ namespace ActionEffectRange.Drawing
                 Fail("draw", e);
                 return false;
             }
+        }
+
+        private static PctDxParams DrawParams()
+        {
+            var p = Config.PictomancyOcclusion
+                ? new PctDxParams
+                {
+                    OccludedAlpha = Math.Clamp(Config.PictomancyOccludedAlpha, 0, 1),
+                    OcclusionTolerance = MathF.Max(0, Config.PictomancyOcclusionTolerance),
+                }
+                : new PctDxParams();
+            // Projection: fills (not outlines) are projected onto the scene geometry
+            //  within this height above/below the shape, skipping character pixels
+            if (Config.PictomancyProjection)
+                p = p with { ProjectionHeight = MathF.Max(.1f, Config.PictomancyProjectionHeight) };
+            return p;
         }
 
         private static void Fail(string stage, Exception e)

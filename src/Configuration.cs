@@ -50,6 +50,8 @@ namespace ActionEffectRange
         public bool PictomancyOcclusion = false;    // hidden behind characters and scenery
         public float PictomancyOccludedAlpha = 0f;  // opacity of the hidden parts
         public float PictomancyOcclusionTolerance = .5f;    // metres, for uneven ground
+        public bool PictomancyProjection = false;   // fills projected onto the terrain
+        public float PictomancyProjectionHeight = 3f;   // metres above and below the shape
 
         public float DrawDelay = .4f;
         public float PersistSeconds = 1;
