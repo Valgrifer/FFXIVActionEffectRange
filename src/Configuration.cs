@@ -56,6 +56,10 @@ namespace ActionEffectRange
         public float PictomancyProjectionHeight = 3f;   // metres above and below the shape
         // Game markers mode
         public bool GameVfxPlain = true;        // omens without intro animation, in greys
+        // Shapes without a game marker: drawn with this mode (overlay or projection)
+        //  and this fill opacity (the fill opacity is the markers' one)
+        public PictomancyMode PictomancyFallbackMode = PictomancyMode.Overlay;
+        public float GameVfxFallbackFillAlpha = .1f;
 
         // Old (version 2): replaced by PictomancyMode.Projection
         public bool PictomancyProjection = false;
@@ -90,6 +94,12 @@ namespace ActionEffectRange
                 Helpers.PetGroup.Other => DrawPetsOther,
                 _ => true,
             };
+
+        // Mode of the DirectX renderer: in the game markers mode, the fallback mode
+        public PictomancyMode PictomancyDxMode()
+            => PictomancyMode != PictomancyMode.GameMarkers ? PictomancyMode
+                : PictomancyFallbackMode == PictomancyMode.Projection
+                    ? PictomancyMode.Projection : PictomancyMode.Overlay;
 
         // Bring older saved configurations up to date
         public void Migrate()

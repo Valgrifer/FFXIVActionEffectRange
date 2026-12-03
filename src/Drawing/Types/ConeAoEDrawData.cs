@@ -73,7 +73,7 @@ namespace ActionEffectRange.Drawing.Types
             //  (-sin t, cos t) while ours points to (sin a, cos a)
             if (Style.Filled)
                 drawList.AddFanFilled(Origin, 0, Radius,
-                    -Rotation - halfAngle, -Rotation + halfAngle, FillColour);
+                    -Rotation - halfAngle, -Rotation + halfAngle, PctFillColour);
             if (!Style.OuterRing) return;
 
             var segments = Math.Max((int)(CentralAngleCycles * Config.NumSegments), 2);

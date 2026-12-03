@@ -124,7 +124,7 @@ namespace ActionEffectRange.Drawing
 
         private static PctDxParams DrawParams()
         {
-            var p = Config.PictomancyMode == PictomancyMode.Overlay && Config.PictomancyOcclusion
+            var p = Config.PictomancyDxMode() == PictomancyMode.Overlay && Config.PictomancyOcclusion
                 ? new PctDxParams
                 {
                     OccludedAlpha = Math.Clamp(Config.PictomancyOccludedAlpha, 0, 1),
@@ -133,7 +133,7 @@ namespace ActionEffectRange.Drawing
                 : new PctDxParams();
             // Projection: fills (not outlines) are projected onto the scene geometry
             //  within this height above/below the shape, skipping character pixels
-            if (Config.PictomancyMode == PictomancyMode.Projection)
+            if (Config.PictomancyDxMode() == PictomancyMode.Projection)
                 p = p with { ProjectionHeight = MathF.Max(.1f, Config.PictomancyProjectionHeight) };
             return p;
         }

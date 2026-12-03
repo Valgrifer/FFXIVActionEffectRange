@@ -26,7 +26,7 @@ namespace ActionEffectRange.Drawing.Types
             if (Style.Filled
                 && (Config.LargeDrawOpt == 0 || Radius < Config.LargeThreshold))
                 drawList.AddFanFilled(Centre, InnerRadius, Radius,
-                    0, 2 * MathF.PI, FillColour);
+                    0, 2 * MathF.PI, PctFillColour);
             if (Style.OuterRing)
             {
                 StrokeInsidePct(drawList, ArcPoints(Centre, Radius,

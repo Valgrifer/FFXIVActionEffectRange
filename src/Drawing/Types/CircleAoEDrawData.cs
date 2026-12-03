@@ -23,7 +23,7 @@ namespace ActionEffectRange.Drawing.Types
                 return;  // no draw large
             if (Style.Filled
                 && (Config.LargeDrawOpt == 0 || Radius < Config.LargeThreshold))
-                drawList.AddCircleFilled(Centre, Radius, FillColour);
+                drawList.AddCircleFilled(Centre, Radius, PctFillColour);
             if (Style.OuterRing)
                 StrokeInsidePct(drawList, ArcPoints(Centre, Radius,
                     0, 2 * MathF.PI, Config.NumSegments, false));
