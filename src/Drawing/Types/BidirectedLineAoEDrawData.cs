@@ -23,5 +23,8 @@ namespace ActionEffectRange.Drawing.Types
 
         public override void DrawPct(PctDrawList drawList)
           => DrawRectPct(drawList, Width, End2, End, Direction);
+
+        public override bool DrawVfx(VfxRenderer vfx)
+          => DrawRectVfx(vfx, 0, Width, End2, End);
     }
 }

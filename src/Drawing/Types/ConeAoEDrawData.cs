@@ -88,6 +88,18 @@ namespace ActionEffectRange.Drawing.Types
             StrokeInsidePct(drawList, polygon);
         }
 
+        // Only some angles have an omen (same rotation convention as ours)
+        public override bool DrawVfx(VfxRenderer vfx)
+        {
+            var degrees = (int)MathF.Round(CentralAngleCycles * 360);
+            if (degrees >= 360)
+            {
+                vfx.AddCircle(VfxId(), Origin, Radius, VfxColour);
+                return true;
+            }
+            return vfx.AddCone(VfxId(), Origin, Radius, Rotation, degrees, VfxColour);
+        }
+
         public override void Draw(ImDrawListPtr drawList)
         {
             Projection.WorldToScreen(Origin, out var p0);

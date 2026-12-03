@@ -52,6 +52,10 @@ namespace ActionEffectRange
         public float PictomancyOcclusionTolerance = .5f;    // metres, for uneven ground
         public bool PictomancyProjection = false;   // fills projected onto the terrain
         public float PictomancyProjectionHeight = 3f;   // metres above and below the shape
+        // Draw with the game's own VFX (omens): shown in the 3D scene, works in VR;
+        //  shapes without a matching omen use the renderer above
+        public bool UseGameVfx = false;
+        public float GameVfxIntensity = 1f;     // omen colour alpha (above 1 is brighter)
 
         public float DrawDelay = .4f;
         public float PersistSeconds = 1;

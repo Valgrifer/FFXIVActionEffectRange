@@ -35,6 +35,14 @@ namespace ActionEffectRange.Drawing.Types
             }
         }
 
+        // Only some hole/radius ratios have an omen
+        public override bool DrawVfx(VfxRenderer vfx)
+        {
+            if (Config.LargeDrawOpt == 1 && Radius >= Config.LargeThreshold)
+                return true;  // no draw large
+            return vfx.AddDonut(VfxId(), Centre, InnerRadius, Radius, VfxColour);
+        }
+
         public override void Draw(ImDrawListPtr drawList)
         {
             if (Config.LargeDrawOpt == 1 && Radius >= Config.LargeThreshold) 

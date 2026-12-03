@@ -27,6 +27,34 @@ namespace ActionEffectRange.Drawing
         // Same shape drawn in world space with the Pictomancy renderer
         public abstract void DrawPct(PctDrawList drawList);
 
+        // Same shape drawn with the game's omen VFX (in the 3D scene, so also in VR).
+        // Returns false if no omen matches the shape: it is then drawn the usual way.
+        public virtual bool DrawVfx(VfxRenderer vfx) => false;
+
+        // Identifies this drawing's omens across frames
+        private static uint nextVfxId;
+        private readonly uint vfxId = ++nextVfxId;
+        protected string VfxId(int part = 0) => $"aer{vfxId}.{part}";
+
+        // Omen colour: the outline colour, its alpha set by the VFX intensity option
+        protected Vector4 VfxColour
+        {
+            get
+            {
+                var c = ImGui.ColorConvertU32ToFloat4(RingColour);
+                c.W = MathF.Max(0, Config.GameVfxIntensity);
+                return c;
+            }
+        }
+
+        // Rectangle from the near end to the far end, of this full width
+        protected bool DrawRectVfx(VfxRenderer vfx, int part, float width,
+            Vector3 nearEndWorldPos, Vector3 farEndWorldPos)
+        {
+            vfx.AddLine(VfxId(part), nearEndWorldPos, farEndWorldPos, width / 2, VfxColour);
+            return true;
+        }
+
 
         protected static float CalcRotation(Vector3 origin, Vector3 target)
             => MathF.Atan2(target.X - origin.X, target.Z - origin.Z);

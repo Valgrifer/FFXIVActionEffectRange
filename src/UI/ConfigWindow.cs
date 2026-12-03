@@ -238,6 +238,20 @@ namespace ActionEffectRange.UI
                     n => Tooltip(n.Slider, "Terrain this far above or below the shape is covered.")),
                 RowRatios)
             .Spacer(CategorySpacing)
+            .CategoryLabel("Game VFX")
+            .Checkbox("Draw with the game's AoE markers (works in VR)", Config.UseGameVfx,
+                v => Set(() => Config.UseGameVfx = v),
+                n => Tooltip(n, "Shapes are drawn with the game's own AoE markers (omens), in the\n" +
+                    "3D scene: they also show correctly with VR plugins.\n" +
+                    "Coloured with the outline colour; fill and outline options do not apply.\n" +
+                    "Cones and donuts exist only for some angles / hole sizes:\n" +
+                    "the others are drawn with the renderer above."))
+            .Row("Marker intensity", r => r.SliderInput(
+                    Config.GameVfxIntensity, .1f, 3, .1f, 1,
+                    v => Set(() => Config.GameVfxIntensity = v),
+                    n => Tooltip(n.Slider, "Opacity of the game markers; above 1 they get brighter.")),
+                RowRatios)
+            .Spacer(CategorySpacing)
             .CategoryLabel("Debug")
             .Checkbox("Log debug info to the Dalamud log", Config.LogDebug,
                 v => Set(() => Config.LogDebug = v));

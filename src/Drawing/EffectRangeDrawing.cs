@@ -47,6 +47,9 @@ namespace ActionEffectRange.Drawing
 
             var visible = new List<DrawData>();
             workers.ForEach(worker => visible.AddRange(worker.VisibleDrawData()));
+            // Game omens first; shapes without a matching omen are drawn below
+            if (PictomancyRenderer.IsVfxActive)
+                visible = PictomancyRenderer.DrawVfx(visible);
             if (visible.Count == 0) return;
 
             // Pictomancy draws only when there is something to draw

@@ -28,6 +28,14 @@ namespace ActionEffectRange.Drawing.Types
                     0, 2 * MathF.PI, Config.NumSegments, false));
         }
 
+        public override bool DrawVfx(VfxRenderer vfx)
+        {
+            if (Config.LargeDrawOpt == 1 && Radius >= Config.LargeThreshold)
+                return true;  // no draw large
+            vfx.AddCircle(VfxId(), Centre, Radius, VfxColour);
+            return true;
+        }
+
         public override void Draw(ImDrawListPtr drawList)
         {
             if (Config.LargeDrawOpt == 1 && Radius >= Config.LargeThreshold) 

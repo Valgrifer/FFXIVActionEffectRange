@@ -69,5 +69,13 @@ namespace ActionEffectRange.Drawing.Types
             DrawRectPct(drawList, w2, End, End2, Direction);
             DrawRectPct(drawList, w2, CrossEnd, CrossEnd2, CrossDirection);
         }
+
+        public override bool DrawVfx(VfxRenderer vfx)
+        {
+            var w2 = Width / 2;
+            DrawRectVfx(vfx, 0, w2, End2, End);
+            DrawRectVfx(vfx, 1, w2, CrossEnd2, CrossEnd);
+            return true;
+        }
     }
 }
