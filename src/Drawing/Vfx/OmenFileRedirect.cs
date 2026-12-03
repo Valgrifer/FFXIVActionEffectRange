@@ -1,17 +1,23 @@
 using Dalamud.Hooking;
 using FFXIVClientStructs.FFXIV.Client.System.File;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
 namespace ActionEffectRange.Drawing.Vfx
 {
-    // Makes the game load some of its file paths from local files, the way
-    // Penumbra does: game file reads go through ReadSqPack; for a redirected path
-    // the file descriptor is switched to "unpacked" mode with the local path, and
-    // the game's own ReadFile loads it from the disk.
+    // Makes the game load some of its file paths from local files.
     // Used for the plain omens (paths that do not exist in the game data).
+    // - With Penumbra: through a temporary mod (Penumbra IPC) for all collections.
+    // - Without (or if the IPC fails): with an own hook, the way Penumbra does it:
+    //   game file reads go through ReadSqPack; for a redirected path the file
+    //   descriptor is switched to "unpacked" mode with the local path, and the
+    //   game's own ReadFile loads it from the disk.
     internal static unsafe class OmenFileRedirect
     {
+        private const string PenumbraTag = "ActionEffectRange";
+        private const int PenumbraPriority = 99;
+
         // Same signatures as Penumbra
         private const string ReadSqPackSig = "40 56 41 56 48 83 EC ?? 0F BE 02";
         private const string ReadFileSig = "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? "
@@ -30,9 +36,73 @@ namespace ActionEffectRange.Drawing.Vfx
         // Game path -> local file path
         private static readonly ConcurrentDictionary<string, string> redirects = new();
 
-        public static bool IsEnabled => readSqPackHook != null;
+        private static bool enabled;
+        private static bool usePenumbra;
+
+        public static bool IsEnabled => enabled;
 
         public static bool Enable()
+        {
+            if (enabled) return true;
+            if (PenumbraEnabled())
+            {
+                usePenumbra = enabled = true;
+                PluginLog.Information("Plain omens loaded through Penumbra");
+                return true;
+            }
+            return enabled = EnableHook();
+        }
+
+        private static bool PenumbraEnabled()
+        {
+            try
+            {
+                return PluginInterface.GetIpcSubscriber<bool>("Penumbra.GetEnabledState")
+                    .InvokeFunc();
+            }
+            catch
+            {
+                return false;   // not installed / not loaded
+            }
+        }
+
+        // Sends all the redirections to Penumbra (the mod is replaced);
+        //  false if Penumbra could not take them
+        private static bool UpdatePenumbraMod()
+        {
+            try
+            {
+                var ec = PluginInterface
+                    .GetIpcSubscriber<string, Dictionary<string, string>, string, int, int>(
+                        "Penumbra.AddTemporaryModAll.V5")
+                    .InvokeFunc(PenumbraTag, new Dictionary<string, string>(redirects),
+                        string.Empty, PenumbraPriority);
+                // 0: success, 1: nothing changed
+                if (ec is 0 or 1) return true;
+                PluginLog.Error($"Penumbra refused the plain omens (error {ec})");
+            }
+            catch (Exception e)
+            {
+                PluginLog.Error($"Could not send the plain omens to Penumbra: {e}");
+            }
+            return false;
+        }
+
+        private static void RemovePenumbraMod()
+        {
+            try
+            {
+                PluginInterface.GetIpcSubscriber<string, int, int>(
+                        "Penumbra.RemoveTemporaryModAll.V5")
+                    .InvokeFunc(PenumbraTag, PenumbraPriority);
+            }
+            catch (Exception e)
+            {
+                PluginLog.Warning($"Could not remove the plain omens from Penumbra: {e}");
+            }
+        }
+
+        private static bool EnableHook()
         {
             if (readSqPackHook != null) return true;
             try
@@ -42,19 +112,24 @@ namespace ActionEffectRange.Drawing.Vfx
                 readSqPackHook = InteropProvider.HookFromSignature<ReadDelegate>(
                     ReadSqPackSig, ReadSqPackDetour);
                 readSqPackHook.Enable();
+                PluginLog.Information("Plain omens loaded through the own file hook");
                 return true;
             }
             catch (Exception e)
             {
                 PluginLog.Error($"Could not hook the game file loading, " +
                     $"the game's own omens are used: {e}");
-                Disable();
+                readSqPackHook?.Dispose();
+                readSqPackHook = null;
+                readFile = null;
                 return false;
             }
         }
 
         public static void Disable()
         {
+            if (usePenumbra && !redirects.IsEmpty) RemovePenumbraMod();
+            enabled = usePenumbra = false;
             readSqPackHook?.Dispose();
             readSqPackHook = null;
             readFile = null;
@@ -62,8 +137,20 @@ namespace ActionEffectRange.Drawing.Vfx
             PlainOmens.Reset();
         }
 
-        public static void Add(string gamePath, string localPath)
-            => redirects[gamePath] = localPath;
+        // False if the file cannot be redirected (the game's own omen is used then)
+        public static bool Add(string gamePath, string localPath)
+        {
+            if (!enabled) return false;
+            redirects[gamePath] = localPath;
+            if (!usePenumbra || UpdatePenumbraMod()) return true;
+            // Penumbra failed: own hook instead
+            RemovePenumbraMod();
+            usePenumbra = false;
+            if (EnableHook()) return true;
+            enabled = false;
+            redirects.TryRemove(gamePath, out _);
+            return false;
+        }
 
         private static byte ReadSqPackDetour(nint resourceManager,
             FileDescriptor* fileDescriptor, int priority, bool isSync)

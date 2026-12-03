@@ -159,7 +159,7 @@ namespace ActionEffectRange.Drawing.Vfx
                 var plain = Prefix + omen;
                 var localPath = Path.Combine(Directory, plain + ".avfx");
                 File.WriteAllBytes(localPath, OmenPatcher.Patch(file.Data));
-                OmenFileRedirect.Add(OmenPath(plain), localPath);
+                if (!OmenFileRedirect.Add(OmenPath(plain), localPath)) return null;
                 LogUserDebug($"Plain omen made: {omen} -> {localPath}");
                 return plain;
             }
