@@ -8,6 +8,9 @@ internal static class ShapeSharedShader
         static const float SKY_DEPTH_EPS = 1e-6;
         // Threshold for when character pixels are slightly non-black in sceneInfo.
         static const float CHARACTER_MASK_THRESHOLD = 0.05;
+        // [ActionEffectRange change] In some environments character pixels are dark red
+        // (about 0.15, 0, 0) rather than black: no green/blue and a low red.
+        static const float CHARACTER_MASK_MAX_RED = 0.35;
         // Disable fade when fadeStop is at or beyond this.
         static const float NO_FADE_SENTINEL = 1e10;
         // For projected shapes, fraction of the half-extent that fades to zero at the edges.
@@ -87,7 +90,9 @@ internal static class ShapeSharedShader
         {
             // Clip if the source pixel is character
             float3 sceneInfo = _sceneInfo.Sample(_sceneSampler, uv).rgb;
-            clip(max(sceneInfo.r, max(sceneInfo.g, sceneInfo.b)) - CHARACTER_MASK_THRESHOLD);
+            bool isCharacter = max(sceneInfo.g, sceneInfo.b) < CHARACTER_MASK_THRESHOLD
+                && sceneInfo.r < CHARACTER_MASK_MAX_RED;
+            if (isCharacter) discard;
             return _sceneDepth.Sample(_sceneSampler, uv).r;
         }
 

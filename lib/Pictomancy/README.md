@@ -16,3 +16,7 @@ Changes from upstream (2026-12-03):
   or disposed by Pictomancy (`EnableKtkOutput`): the host plugin does it.
 - `PctDrawList.cs`: `Rectangle` qualified as `System.Drawing.Rectangle` (ambiguous with
   `Dalamud.Interface.Utility.Rectangle` in Dalamud 15.0.4).
+- `DXDraw/ShapeSharedShader.cs`: projected shapes treat a pixel as a character when its
+  green and blue are near zero and its red is low (< 0.35) in the scene info gbuffer;
+  upstream only accepts near-black pixels, but in some environments characters are dark
+  red (about 0.15, 0, 0), so projections were drawn over them.
