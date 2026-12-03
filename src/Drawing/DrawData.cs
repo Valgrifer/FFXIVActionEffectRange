@@ -185,7 +185,7 @@ namespace ActionEffectRange.Drawing
 
             // Projected onto the terrain: strokes cannot be projected, so the outline
             //  is a filled band (projected like the fill) along the inside of the border
-            if (Config.PictomancyProjection)
+            if (Config.PictomancyMode == PictomancyMode.Projection)
             {
                 FillBandInsidePct(drawList, points, sign);
                 return;

@@ -4,8 +4,9 @@ using System.Collections.Generic;
 
 namespace ActionEffectRange.Drawing
 {
-    // Optional renderers using the Pictomancy library: its DirectX renderer
-    // (Config.UsePictomancy) and its game VFX renderer (Config.UseGameVfx).
+    // Optional renderers using the Pictomancy library (Config.UsePictomancy):
+    // its DirectX renderer, plus its game VFX renderer in the game markers mode
+    // (shapes without a matching marker are drawn with the DirectX renderer).
     // Started, restarted and stopped when the options change; if it fails to start
     // or to draw, it is turned off until an option is toggled again and the
     // default ImGui renderer is used instead.
@@ -27,7 +28,8 @@ namespace ActionEffectRange.Drawing
         public static void Update()
         {
             var wantDx = Config.UsePictomancy;
-            var wantVfx = Config.UseGameVfx;
+            var wantVfx = Config.UsePictomancy
+                && Config.PictomancyMode == PictomancyMode.GameMarkers;
             // An option changed: retry after a failure, restart with the new renderers
             if (wantDx != lastWantDx || wantVfx != lastWantVfx)
             {
@@ -122,7 +124,7 @@ namespace ActionEffectRange.Drawing
 
         private static PctDxParams DrawParams()
         {
-            var p = Config.PictomancyOcclusion
+            var p = Config.PictomancyMode == PictomancyMode.Overlay && Config.PictomancyOcclusion
                 ? new PctDxParams
                 {
                     OccludedAlpha = Math.Clamp(Config.PictomancyOccludedAlpha, 0, 1),
@@ -131,7 +133,7 @@ namespace ActionEffectRange.Drawing
                 : new PctDxParams();
             // Projection: fills (not outlines) are projected onto the scene geometry
             //  within this height above/below the shape, skipping character pixels
-            if (Config.PictomancyProjection)
+            if (Config.PictomancyMode == PictomancyMode.Projection)
                 p = p with { ProjectionHeight = MathF.Max(.1f, Config.PictomancyProjectionHeight) };
             return p;
         }

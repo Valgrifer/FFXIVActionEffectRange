@@ -22,6 +22,8 @@ namespace ActionEffectRange.UI
             inner.AttachNode(this);
         }
 
+        public void UpdateLayout() => inner.UpdateLayout();
+
         protected override void OnSizeChanged()
         {
             base.OnSizeChanged();

@@ -37,9 +37,15 @@ namespace ActionEffectRange.UI
         private int coneAngleDeg = 90;
         private int coneOffsetDeg = 0;
 
-        private CheckboxNode? occlusionCheckbox;
-        private SliderInputNode? occludedAlphaInput;
-        private SliderInputNode? occlusionToleranceInput;
+        // Advanced tab: rendering mode selector and the options of each mode
+        private PaddedContentNode? advancedTab;
+        private DropDownNode<PictomancyMode>? modeCombo;
+        private VerticalListNode? dxOptions;         // overlay and projection
+        private VerticalListNode? overlayOptions;
+        private VerticalListNode? projectionOptions;
+        private VerticalListNode? markerOptions;
+        // Controls that only apply with Pictomancy (greyed out without it)
+        private readonly List<Action<bool>> pictomancyControls = new();
 
         private ListNode<ActionEntry, ActionListItemNode>? styleListNode;
         private ActionEntry? selectedStyled;
@@ -48,6 +54,7 @@ namespace ActionEffectRange.UI
         protected override unsafe void OnSetup(AtkUnitBase* addon, Span<AtkValue> atkValueSpan)
         {
             base.OnSetup(addon, atkValueSpan);
+            pictomancyControls.Clear();
 
             var root = NativeUiBuilder.Create(ContentSize, ContentStartPosition, b => b
                 .TabbedContent(tabs => tabs
@@ -56,8 +63,9 @@ namespace ActionEffectRange.UI
                     .AddTab("Action styles", Padded(BuildActionStyleTab))
                     .AddTab("Blacklist", Padded(BuildBlacklistTab))
                     .AddTab("Cone AoEs", Padded(BuildConeTab))
-                    .AddTab("Advanced", Padded(BuildAdvancedTab))));
+                    .AddTab("Advanced", advancedTab = Padded(BuildAdvancedTab))));
             ((NodeBase)root).AttachNode(this);
+            UpdateRenderingOptions();
         }
 
         protected override unsafe void OnShow(AtkUnitBase* addon)
@@ -65,17 +73,62 @@ namespace ActionEffectRange.UI
             base.OnShow(addon);
             // Lists build their rows before they have their final size
             RebuildLists();
-            UpdatePictomancyOptions();
+            UpdateRenderingOptions();
         }
 
-        // Occlusion options do not apply to projected drawings: greyed out then
-        private void UpdatePictomancyOptions()
+        // Shows the options of the selected rendering mode only; the selector and
+        //  the options are greyed out while Pictomancy is not used
+        private void UpdateRenderingOptions()
         {
-            var occlusionApplies = !Config.PictomancyProjection;
-            occlusionCheckbox?.IsEnabled = occlusionApplies;
-            occludedAlphaInput?.IsEnabled = occlusionApplies;
-            occlusionToleranceInput?.IsEnabled = occlusionApplies;
+            var mode = Config.PictomancyMode;
+            ShowGroup(dxOptions, mode != PictomancyMode.GameMarkers);
+            ShowGroup(overlayOptions, mode == PictomancyMode.Overlay);
+            ShowGroup(projectionOptions, mode == PictomancyMode.Projection);
+            ShowGroup(markerOptions, mode == PictomancyMode.GameMarkers);
+            modeCombo?.IsEnabled = Config.UsePictomancy;
+            foreach (var setEnabled in pictomancyControls)
+                setEnabled(Config.UsePictomancy);
+            advancedTab?.UpdateLayout();
+            UpdateCollisionNodes();
         }
+
+        // Hidden groups take no room
+        private static void ShowGroup(VerticalListNode? group, bool visible)
+        {
+            if (group == null) return;
+            group.IsVisible = visible;
+            var height = 0f;
+            if (visible)
+            {
+                var count = 0;
+                foreach (var node in group.Nodes)
+                {
+                    height += node.Height;
+                    count++;
+                }
+                if (count > 1) height += group.ItemSpacing * (count - 1);
+            }
+            group.Height = height;
+        }
+
+        // Greyed out with the other Pictomancy controls
+        private void PictomancyControl(object node)
+        {
+            if (node is CheckboxNode checkbox)
+                pictomancyControls.Add(v => checkbox.IsEnabled = v);
+            else if (node is SliderInputNode slider)
+                pictomancyControls.Add(v => slider.IsEnabled = v);
+        }
+
+        private static readonly List<PictomancyMode> PictomancyModes =
+            [PictomancyMode.Overlay, PictomancyMode.Projection, PictomancyMode.GameMarkers];
+
+        private static string PictomancyModeName(PictomancyMode mode) => mode switch
+        {
+            PictomancyMode.Projection => "Projected onto the terrain",
+            PictomancyMode.GameMarkers => "Game AoE markers",
+            _ => "Overlay",
+        };
 
         protected override unsafe void OnUpdate(AtkUnitBase* addon)
         {
@@ -106,9 +159,10 @@ namespace ActionEffectRange.UI
         {
             blacklistNode = null;
             coneListNode = null;
-            occlusionCheckbox = null;
-            occludedAlphaInput = null;
-            occlusionToleranceInput = null;
+            advancedTab = null;
+            modeCombo = null;
+            dxOptions = overlayOptions = projectionOptions = markerOptions = null;
+            pictomancyControls.Clear();
             coneAngleInput = null;
             coneOffsetInput = null;
             selectedBlacklisted = null;
@@ -194,72 +248,72 @@ namespace ActionEffectRange.UI
                 RowRatios);
 
         private void BuildAdvancedTab(NodeBuilder b) => b
-            .CategoryLabel("Rendering")
-            .Checkbox("Use Pictomancy library", Config.UsePictomancy,
-                v => Set(() => Config.UsePictomancy = v),
-                n => Tooltip(n, "Draw with the Pictomancy DirectX renderer instead of ImGui:\n" +
-                    "shapes are drawn in the 3D world.\n" +
-                    "If it fails to start, the default renderer is used (see the log)."))
-            .Checkbox("Hide drawings under the game UI", Config.PictomancyHideUnderUi,
-                v => Set(() => Config.PictomancyHideUnderUi = v),
-                n => Tooltip(n, "Pictomancy only. Drawings do not cover the native UI.\n" +
-                    "May not work with 3D resolution scaling below 100%."))
-            .Row("Max opacity", r => r.SliderInput(
-                    Config.PictomancyMaxAlpha, 0, 255, 1, 0,
-                    v => Set(() => Config.PictomancyMaxAlpha = (int)v),
-                    n => Tooltip(n.Slider, "Pictomancy only. Maximum opacity of all drawings (0-255).")),
-                RowRatios)
-            .Checkbox("Draw under characters and scenery", Config.PictomancyOcclusion,
-                v => Set(() => Config.PictomancyOcclusion = v), out occlusionCheckbox,
-                n => Tooltip(n, "Pictomancy only. Parts of the drawings behind characters,\n" +
-                    "walls or other scenery are hidden (or faded).\n" +
-                    "Not used when projecting onto the terrain."))
-            .Row("Opacity when hidden", r => r.SliderInput(
-                    Config.PictomancyOccludedAlpha, 0, 1, .05f, 2,
-                    v => Set(() => Config.PictomancyOccludedAlpha = v), out occludedAlphaInput,
-                    n => Tooltip(n.Slider, "0: hidden parts are invisible; 1: fully visible.\n" +
-                        "Not used when projecting onto the terrain.")),
-                RowRatios)
-            .Row("Ground tolerance (m)", r => r.SliderInput(
-                    Config.PictomancyOcclusionTolerance, 0, 3, .1f, 1,
-                    v => Set(() => Config.PictomancyOcclusionTolerance = v), out occlusionToleranceInput,
-                    n => Tooltip(n.Slider, "Drawings are flat: parts at most this far below\n" +
-                        "uneven ground are still drawn.\n" +
-                        "Not used when projecting onto the terrain.")),
-                RowRatios)
-            .Checkbox("Project onto the terrain", Config.PictomancyProjection,
-                v => { Set(() => Config.PictomancyProjection = v); UpdatePictomancyOptions(); },
-                n => Tooltip(n, "Pictomancy only. Fills and outlines follow the ground and\n" +
-                    "scenery and are not drawn over characters. Hidden parts\n" +
-                    "(behind walls...) are never drawn: the options above do not apply."))
-            .Row("Projection height (m)", r => r.SliderInput(
-                    Config.PictomancyProjectionHeight, .5f, 10, .5f, 1,
-                    v => Set(() => Config.PictomancyProjectionHeight = v),
-                    n => Tooltip(n.Slider, "Terrain this far above or below the shape is covered.")),
-                RowRatios)
-            .Spacer(CategorySpacing)
-            .CategoryLabel("Game VFX")
-            .Checkbox("Draw with the game's AoE markers (works in VR)", Config.UseGameVfx,
-                v => Set(() => Config.UseGameVfx = v),
-                n => Tooltip(n, "Shapes are drawn with the game's own AoE markers (omens), in the\n" +
-                    "3D scene: they also show correctly with VR plugins.\n" +
-                    "Coloured with the outline colour; fill and outline options do not apply.\n" +
-                    "Cones and donuts exist only for some angles / hole sizes:\n" +
-                    "the others are drawn with the renderer above."))
-            .Checkbox("Plain markers (no appearing animation, greys)", Config.GameVfxPlain,
-                v => Set(() => Config.GameVfxPlain = v),
-                n => Tooltip(n, "Use copies of the game markers made from your game files:\n" +
-                    "shown at once in their final state, in greys so that they\n" +
-                    "take the outline colour. Off: the game's own orange markers."))
-            .Row("Marker intensity", r => r.SliderInput(
-                    Config.GameVfxIntensity, .1f, 3, .1f, 1,
-                    v => Set(() => Config.GameVfxIntensity = v),
-                    n => Tooltip(n.Slider, "Opacity of the game markers; above 1 they get brighter.")),
-                RowRatios)
-            .Spacer(CategorySpacing)
             .CategoryLabel("Debug")
             .Checkbox("Log debug info to the Dalamud log", Config.LogDebug,
-                v => Set(() => Config.LogDebug = v));
+                v => Set(() => Config.LogDebug = v))
+            .Spacer(CategorySpacing)
+            .CategoryLabel("Rendering")
+            .Checkbox("Use Pictomancy library", Config.UsePictomancy,
+                v => { Set(() => Config.UsePictomancy = v); UpdateRenderingOptions(); },
+                n => Tooltip(n, "Draw with the Pictomancy library instead of ImGui:\n" +
+                    "shapes are drawn in the 3D world.\n" +
+                    "If it fails to start, the default renderer is used (see the log)."))
+            .Row("Rendering mode", r => r.Combo(PictomancyModes, Config.PictomancyMode,
+                    v => { Set(() => Config.PictomancyMode = v); UpdateRenderingOptions(); },
+                    v => PictomancyModeName(v), out modeCombo),
+                RowRatios)
+            .VerticalList(g => g
+                .Checkbox("Hide drawings under the game UI", Config.PictomancyHideUnderUi,
+                    v => Set(() => Config.PictomancyHideUnderUi = v),
+                    n => { PictomancyControl(n); Tooltip(n, "Drawings do not cover the native UI.\n" +
+                        "May not work with 3D resolution scaling below 100%."); })
+                .Row("Max opacity", r => r.SliderInput(
+                        Config.PictomancyMaxAlpha, 0, 255, 1, 0,
+                        v => Set(() => Config.PictomancyMaxAlpha = (int)v),
+                        n => { PictomancyControl(n); Tooltip(n.Slider, "Maximum opacity of all drawings (0-255)."); }),
+                    RowRatios),
+                out dxOptions, n => n.ItemSpacing = ItemSpacing)
+            .VerticalList(g => g
+                .Checkbox("Draw under characters and scenery", Config.PictomancyOcclusion,
+                    v => Set(() => Config.PictomancyOcclusion = v),
+                    n => { PictomancyControl(n); Tooltip(n, "Parts of the drawings behind characters,\n" +
+                        "walls or other scenery are hidden (or faded)."); })
+                .Row("Opacity when hidden", r => r.SliderInput(
+                        Config.PictomancyOccludedAlpha, 0, 1, .05f, 2,
+                        v => Set(() => Config.PictomancyOccludedAlpha = v),
+                        n => { PictomancyControl(n); Tooltip(n.Slider, "0: hidden parts are invisible; 1: fully visible."); }),
+                    RowRatios)
+                .Row("Ground tolerance (m)", r => r.SliderInput(
+                        Config.PictomancyOcclusionTolerance, 0, 3, .1f, 1,
+                        v => Set(() => Config.PictomancyOcclusionTolerance = v),
+                        n => { PictomancyControl(n); Tooltip(n.Slider, "Drawings are flat: parts at most this far below\n" +
+                            "uneven ground are still drawn."); }),
+                    RowRatios),
+                out overlayOptions, n => n.ItemSpacing = ItemSpacing)
+            .VerticalList(g => g
+                .Row("Projection height (m)", r => r.SliderInput(
+                        Config.PictomancyProjectionHeight, .5f, 10, .5f, 1,
+                        v => Set(() => Config.PictomancyProjectionHeight = v),
+                        n => { PictomancyControl(n); Tooltip(n.Slider, "Fills and outlines follow the ground and scenery and\n" +
+                            "are not drawn over characters or behind walls.\n" +
+                            "Terrain this far above or below the shape is covered."); }),
+                    RowRatios),
+                out projectionOptions, n => n.ItemSpacing = ItemSpacing)
+            .VerticalList(g => g
+                .Checkbox("Plain markers (no appearing animation, greys)", Config.GameVfxPlain,
+                    v => Set(() => Config.GameVfxPlain = v),
+                    n => { PictomancyControl(n); Tooltip(n, "The game draws its own AoE markers in the 3D scene\n" +
+                        "(also shown correctly in VR). Only some cone angles and\n" +
+                        "donut sizes exist: the others are drawn as an overlay.\n" +
+                        "Markers take the outline colour; fill and outline options do not apply.\n\n" +
+                        "Plain: copies made from your game files, shown at once in\n" +
+                        "their final state and in greys. Off: the game's orange markers."); })
+                .Row("Marker intensity", r => r.SliderInput(
+                        Config.GameVfxIntensity, .1f, 3, .1f, 1,
+                        v => Set(() => Config.GameVfxIntensity = v),
+                        n => { PictomancyControl(n); Tooltip(n.Slider, "Opacity of the game markers; above 1 they get brighter."); }),
+                    RowRatios),
+                out markerOptions, n => n.ItemSpacing = ItemSpacing);
 
         private void BuildStyleTab(NodeBuilder b) => b
             .CategoryLabel("Colours")
