@@ -34,7 +34,11 @@ namespace ActionEffectRange.Drawing
         // Identifies this drawing's omens across frames
         private static uint nextVfxId;
         private readonly uint vfxId = ++nextVfxId;
-        protected string VfxId(int part = 0) => $"aer{vfxId}.{part}";
+        private readonly string?[] vfxIds = new string?[2];
+        protected string VfxId(int part = 0)
+            => part < vfxIds.Length
+                ? vfxIds[part] ??= $"aer{vfxId}.{part}"
+                : $"aer{vfxId}.{part}";
 
         // Fill colour with Pictomancy: in the game markers mode only the shapes
         //  without a marker are drawn with it, with the fallback fill opacity
@@ -203,15 +207,8 @@ namespace ActionEffectRange.Drawing
             for (var i = 0; i < n; i++)
             {
                 var cur = points[i];
-                var prev = points[(i - 1 + n) % n];
-                var next = points[(i + 1) % n];
-                var e1 = Vector2.Normalize(new(cur.X - prev.X, cur.Z - prev.Z));
-                var e2 = Vector2.Normalize(new(next.X - cur.X, next.Z - cur.Z));
-                var n1 = sign * new Vector2(-e1.Y, e1.X);
-                var n2 = sign * new Vector2(-e2.Y, e2.X);
-                var m = n1 + n2;
-                m = m.LengthSquared() < 1e-6f ? n1 : Vector2.Normalize(m);
-                var miter = 1 / MathF.Max(Vector2.Dot(m, n1), .25f);
+                var m = MiterOffset(Flat(points[(i - 1 + n) % n]), Flat(cur),
+                    Flat(points[(i + 1) % n]), sign, out var miter);
                 var dir = new Vector3(m.X, 0, m.Y);
                 var metres = MathF.Min(half * miter * MetresPerPixel(cur, dir), 1f);
                 drawList.PathLineTo(cur + dir * metres);
@@ -235,15 +232,8 @@ namespace ActionEffectRange.Drawing
             for (var i = 0; i < n; i++)
             {
                 var cur = points[i];
-                var prev = points[(i - 1 + n) % n];
-                var next = points[(i + 1) % n];
-                var e1 = Vector2.Normalize(new(cur.X - prev.X, cur.Z - prev.Z));
-                var e2 = Vector2.Normalize(new(next.X - cur.X, next.Z - cur.Z));
-                var n1 = sign * new Vector2(-e1.Y, e1.X);
-                var n2 = sign * new Vector2(-e2.Y, e2.X);
-                var m = n1 + n2;
-                m = m.LengthSquared() < 1e-6f ? n1 : Vector2.Normalize(m);
-                var miter = 1 / MathF.Max(Vector2.Dot(m, n1), .25f);
+                var m = MiterOffset(Flat(points[(i - 1 + n) % n]), Flat(cur),
+                    Flat(points[(i + 1) % n]), sign, out var miter);
                 inner[i] = cur + new Vector3(m.X, 0, m.Y) * width * miter;
             }
             for (var i = 0; i < n; i++)
@@ -306,21 +296,32 @@ namespace ActionEffectRange.Drawing
 
             for (var i = 0; i < n; i++)
             {
-                var prev = points[(i - 1 + n) % n];
                 var cur = points[i];
-                var next = points[(i + 1) % n];
-                var e1 = Vector2.Normalize(cur - prev);
-                var e2 = Vector2.Normalize(next - cur);
-                var n1 = sign * new Vector2(-e1.Y, e1.X);
-                var n2 = sign * new Vector2(-e2.Y, e2.X);
-                var m = n1 + n2;
-                m = m.LengthSquared() < 1e-6f ? n1 : Vector2.Normalize(m);
-                // Miter offset, limited at very sharp corners
-                var dist = half / MathF.Max(Vector2.Dot(m, n1), .25f);
-                drawList.PathLineTo(cur + m * dist);
+                var m = MiterOffset(points[(i - 1 + n) % n], cur,
+                    points[(i + 1) % n], sign, out var miter);
+                drawList.PathLineTo(cur + m * half * miter);
             }
             drawList.PathStroke(RingColour, ImDrawFlags.Closed, Style.Thickness);
         }
+
+        // Direction in which to move a polygon corner to the inside (sign: side of
+        //  the interior) and the miter factor keeping the edges parallel, limited
+        //  at very sharp corners
+        private static Vector2 MiterOffset(Vector2 prev, Vector2 cur, Vector2 next,
+            float sign, out float miter)
+        {
+            var e1 = Vector2.Normalize(cur - prev);
+            var e2 = Vector2.Normalize(next - cur);
+            var n1 = sign * new Vector2(-e1.Y, e1.X);
+            var n2 = sign * new Vector2(-e2.Y, e2.X);
+            var m = n1 + n2;
+            m = m.LengthSquared() < 1e-6f ? n1 : Vector2.Normalize(m);
+            miter = 1 / MathF.Max(Vector2.Dot(m, n1), .25f);
+            return m;
+        }
+
+        // Horizontal (XZ) coordinates of a world point
+        private static Vector2 Flat(Vector3 p) => new(p.X, p.Z);
 
         #endregion
     }
