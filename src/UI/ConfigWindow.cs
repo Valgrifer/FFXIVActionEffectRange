@@ -44,6 +44,10 @@ namespace ActionEffectRange.UI
         private VerticalListNode? overlayOptions;
         private VerticalListNode? projectionOptions;
         private VerticalListNode? markerOptions;
+        // Items of each group (the lists may also hold filler nodes)
+        private readonly Dictionary<VerticalListNode, List<NodeBase>> groupItems = new();
+        private List<NodeBase>? currentGroupItems;
+        private readonly List<List<NodeBase>> builtGroupItems = new();   // in build order
         // Controls that only apply with Pictomancy (greyed out without it)
         private readonly List<Action<bool>> pictomancyControls = new();
 
@@ -55,6 +59,8 @@ namespace ActionEffectRange.UI
         {
             base.OnSetup(addon, atkValueSpan);
             pictomancyControls.Clear();
+            groupItems.Clear();
+            builtGroupItems.Clear();
 
             var root = NativeUiBuilder.Create(ContentSize, ContentStartPosition, b => b
                 .TabbedContent(tabs => tabs
@@ -65,6 +71,7 @@ namespace ActionEffectRange.UI
                     .AddTab("Cone AoEs", Padded(BuildConeTab))
                     .AddTab("Advanced", advancedTab = Padded(BuildAdvancedTab))));
             ((NodeBase)root).AttachNode(this);
+            AssignGroupItems(dxOptions, overlayOptions, projectionOptions, markerOptions);
             UpdateRenderingOptions();
         }
 
@@ -93,22 +100,38 @@ namespace ActionEffectRange.UI
         }
 
         // Hidden groups take no room
-        private static void ShowGroup(VerticalListNode? group, bool visible)
+        private void ShowGroup(VerticalListNode? group, bool visible)
         {
             if (group == null) return;
             group.IsVisible = visible;
             var height = 0f;
-            if (visible)
+            if (visible && groupItems.TryGetValue(group, out var items))
             {
-                var count = 0;
-                foreach (var node in group.Nodes)
-                {
-                    height += node.Height;
-                    count++;
-                }
-                if (count > 1) height += group.ItemSpacing * (count - 1);
+                foreach (var node in items) height += node.Height;
+                if (items.Count > 1) height += group.ItemSpacing * (items.Count - 1);
             }
             group.Height = height;
+        }
+
+        // Starts / ends the items of a group built with VerticalList
+        private void BeginGroup()
+        {
+            currentGroupItems = new();
+            builtGroupItems.Add(currentGroupItems);
+        }
+
+        // Called once the tab is built, with the groups in build order
+        private void AssignGroupItems(params VerticalListNode?[] groups)
+        {
+            for (var i = 0; i < groups.Length && i < builtGroupItems.Count; i++)
+                if (groups[i] != null) groupItems[groups[i]!] = builtGroupItems[i];
+            builtGroupItems.Clear();
+            currentGroupItems = null;
+        }
+
+        private void GroupItem(object node)
+        {
+            if (node is NodeBase n) currentGroupItems?.Add(n);
         }
 
         // Greyed out with the other Pictomancy controls
@@ -262,47 +285,47 @@ namespace ActionEffectRange.UI
                     v => { Set(() => Config.PictomancyMode = v); UpdateRenderingOptions(); },
                     v => PictomancyModeName(v), out modeCombo),
                 RowRatios)
-            .VerticalList(g => g
+            .VerticalList(g => { BeginGroup(); g
                 .Checkbox("Hide drawings under the game UI", Config.PictomancyHideUnderUi,
                     v => Set(() => Config.PictomancyHideUnderUi = v),
-                    n => { PictomancyControl(n); Tooltip(n, "Drawings do not cover the native UI.\n" +
+                    n => { GroupItem(n); PictomancyControl(n); Tooltip(n, "Drawings do not cover the native UI.\n" +
                         "May not work with 3D resolution scaling below 100%."); })
                 .Row("Max opacity", r => r.SliderInput(
                         Config.PictomancyMaxAlpha, 0, 255, 1, 0,
                         v => Set(() => Config.PictomancyMaxAlpha = (int)v),
                         n => { PictomancyControl(n); Tooltip(n.Slider, "Maximum opacity of all drawings (0-255)."); }),
-                    RowRatios),
+                    RowRatios, GroupItem); },
                 out dxOptions, n => n.ItemSpacing = ItemSpacing)
-            .VerticalList(g => g
+            .VerticalList(g => { BeginGroup(); g
                 .Checkbox("Draw under characters and scenery", Config.PictomancyOcclusion,
                     v => Set(() => Config.PictomancyOcclusion = v),
-                    n => { PictomancyControl(n); Tooltip(n, "Parts of the drawings behind characters,\n" +
+                    n => { GroupItem(n); PictomancyControl(n); Tooltip(n, "Parts of the drawings behind characters,\n" +
                         "walls or other scenery are hidden (or faded)."); })
                 .Row("Opacity when hidden", r => r.SliderInput(
                         Config.PictomancyOccludedAlpha, 0, 1, .05f, 2,
                         v => Set(() => Config.PictomancyOccludedAlpha = v),
                         n => { PictomancyControl(n); Tooltip(n.Slider, "0: hidden parts are invisible; 1: fully visible."); }),
-                    RowRatios)
+                    RowRatios, GroupItem)
                 .Row("Ground tolerance (m)", r => r.SliderInput(
                         Config.PictomancyOcclusionTolerance, 0, 3, .1f, 1,
                         v => Set(() => Config.PictomancyOcclusionTolerance = v),
                         n => { PictomancyControl(n); Tooltip(n.Slider, "Drawings are flat: parts at most this far below\n" +
                             "uneven ground are still drawn."); }),
-                    RowRatios),
+                    RowRatios, GroupItem); },
                 out overlayOptions, n => n.ItemSpacing = ItemSpacing)
-            .VerticalList(g => g
+            .VerticalList(g => { BeginGroup(); g
                 .Row("Projection height (m)", r => r.SliderInput(
                         Config.PictomancyProjectionHeight, .5f, 10, .5f, 1,
                         v => Set(() => Config.PictomancyProjectionHeight = v),
                         n => { PictomancyControl(n); Tooltip(n.Slider, "Fills and outlines follow the ground and scenery and\n" +
                             "are not drawn over characters or behind walls.\n" +
                             "Terrain this far above or below the shape is covered."); }),
-                    RowRatios),
+                    RowRatios, GroupItem); },
                 out projectionOptions, n => n.ItemSpacing = ItemSpacing)
-            .VerticalList(g => g
+            .VerticalList(g => { BeginGroup(); g
                 .Checkbox("Plain markers (no appearing animation, greys)", Config.GameVfxPlain,
                     v => Set(() => Config.GameVfxPlain = v),
-                    n => { PictomancyControl(n); Tooltip(n, "The game draws its own AoE markers in the 3D scene\n" +
+                    n => { GroupItem(n); PictomancyControl(n); Tooltip(n, "The game draws its own AoE markers in the 3D scene\n" +
                         "(also shown correctly in VR). Only some cone angles and\n" +
                         "donut sizes exist: the others are drawn as an overlay.\n" +
                         "Markers take the outline colour; fill and outline options do not apply.\n\n" +
@@ -312,7 +335,7 @@ namespace ActionEffectRange.UI
                         Config.GameVfxIntensity, .1f, 3, .1f, 1,
                         v => Set(() => Config.GameVfxIntensity = v),
                         n => { PictomancyControl(n); Tooltip(n.Slider, "Opacity of the game markers; above 1 they get brighter."); }),
-                    RowRatios),
+                    RowRatios, GroupItem); },
                 out markerOptions, n => n.ItemSpacing = ItemSpacing);
 
         private void BuildStyleTab(NodeBuilder b) => b
